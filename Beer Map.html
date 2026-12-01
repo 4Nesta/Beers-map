@@ -1,0 +1,788 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Beer Map</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Instrument+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: mobile-first app shell — sticky top bar, one content column, bottom tab bar, sheets that slide over for detail and editing */
+:root{
+  --bg:#F1F2EE; --surface:#FFFFFF; --surface-2:#E6E8E1; --fg:#1C1E19; --muted:#5D6358; --line:#D3D7CC;
+  --accent:#A95C0B; --accent-soft:#F4E3CC; --accent-ink:#FFFFFF; --hop:#43603A; --danger:#B3261E; --star:#D88A12;
+  --foam:#FFFDF6; --glass-line:rgba(28,30,25,.35); --glass-empty:#E9D9B8; --scrim:rgba(20,20,16,.45);
+  --display:"Bricolage Grotesque", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  --body:"Instrument Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --mono:"IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --r:14px; --tabh:64px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#14130F; --surface:#1F1D18; --surface-2:#2A2720; --fg:#EFEBE1; --muted:#A49E90; --line:#3A362D;
+  --accent:#EB9C42; --accent-soft:#3A2A16; --accent-ink:#1A1206; --hop:#A3C28A; --danger:#F2867E; --star:#F2B54D;
+  --foam:#F4EEDD; --glass-line:rgba(239,235,225,.4); --glass-empty:#4A3F2C; --scrim:rgba(0,0,0,.6); color-scheme:dark }}
+:root[data-theme="dark"]{
+  --bg:#14130F; --surface:#1F1D18; --surface-2:#2A2720; --fg:#EFEBE1; --muted:#A49E90; --line:#3A362D;
+  --accent:#EB9C42; --accent-soft:#3A2A16; --accent-ink:#1A1206; --hop:#A3C28A; --danger:#F2867E; --star:#F2B54D;
+  --foam:#F4EEDD; --glass-line:rgba(239,235,225,.4); --glass-empty:#4A3F2C; --scrim:rgba(0,0,0,.6); color-scheme:dark }
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:15px/1.5 var(--body);padding-bottom:calc(var(--tabh) + env(safe-area-inset-bottom,0px) + 24px)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wrap{max-width:980px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.ic{width:20px;height:20px;flex:none}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.15}
+.eyebrow{font-size:11.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);font-weight:600}
+
+/* top bar */
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg);border-bottom:1px solid var(--line)}
+.top-in{display:flex;align-items:center;gap:14px;padding-block:12px;flex-wrap:wrap}
+.brand{font-size:22px;font-weight:800;letter-spacing:-.02em;display:flex;align-items:baseline;gap:6px;margin-right:auto}
+.brand span{color:var(--accent)}
+.brand small{font:500 12px var(--mono);color:var(--muted);letter-spacing:0}
+.search{display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:7px 14px;flex:1 1 240px;max-width:420px;min-width:0}
+.search input{border:0;background:none;outline:none;width:100%;min-width:0}
+.search .ic{color:var(--muted);width:18px;height:18px}
+
+/* tabs */
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+.tabs-in{max-width:620px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);height:var(--tabh)}
+.tabs a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--muted);text-decoration:none;font-size:12px;font-weight:500}
+.tabs a[aria-current="page"]{color:var(--accent)}
+.tabs a[aria-current="page"] .ic{stroke-width:2.4}
+
+.fab{position:fixed;z-index:31;right:max(18px,calc(env(safe-area-inset-right,0px) + 18px));bottom:calc(var(--tabh) + env(safe-area-inset-bottom,0px) + 18px);width:58px;height:58px;border-radius:18px;border:0;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;box-shadow:0 8px 24px -8px rgba(0,0,0,.45)}
+.fab .ic{width:28px;height:28px}
+.fabmenu{position:fixed;z-index:32;right:max(18px,calc(env(safe-area-inset-right,0px) + 18px));bottom:calc(var(--tabh) + env(safe-area-inset-bottom,0px) + 86px);background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:6px;display:grid;min-width:230px;box-shadow:0 18px 40px -16px rgba(0,0,0,.45)}
+.fabmenu button{display:flex;align-items:center;gap:12px;background:none;border:0;padding:12px 14px;border-radius:10px;text-align:left;font-weight:500}
+.fabmenu button:hover{background:var(--surface-2)}
+.fabmenu .ic{color:var(--accent)}
+
+/* generic */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:10px;border:1px solid var(--line);background:var(--surface);padding:9px 14px;font-weight:600;font-size:14px;text-decoration:none;color:var(--fg)}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.danger{color:var(--danger)}
+.btn.danger.solid{background:var(--danger);border-color:var(--danger);color:var(--surface)}
+.btn.ghost{background:none;border-color:transparent}
+.iconbtn{width:40px;height:40px;border-radius:10px;border:0;background:none;display:grid;place-items:center;color:var(--fg)}
+.iconbtn:hover{background:var(--surface-2)}
+.iconbtn[aria-pressed="true"]{background:var(--surface-2);color:var(--accent)}
+.view{padding-block:18px 8px;display:grid;gap:18px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:18px;min-width:0}
+.panel h2{font-size:18px}
+.panel-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+.muted{color:var(--muted)}
+
+.banner{display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:var(--accent-soft);border-radius:var(--r);padding:12px 16px;font-size:14px}
+.banner p{margin:0;flex:1 1 260px}
+
+/* collection toolbar */
+.toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.toolbar .count{margin-right:auto;font-family:var(--display);font-size:20px;font-weight:800}
+.toolbar .count small{font:500 13px var(--body);color:var(--muted);margin-left:6px}
+.seg{display:flex;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:2px}
+select.sel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 10px;max-width:100%}
+
+/* stars */
+.stars{position:relative;display:inline-block;font-size:15px;line-height:1;letter-spacing:2px;color:var(--line);white-space:nowrap}
+.stars::before{content:"★★★★★"}
+.stars::after{content:"★★★★★";position:absolute;left:0;top:0;width:var(--r);overflow:hidden;color:var(--star)}
+.stars.none{opacity:.55}
+
+/* glass placeholder */
+.thumb{background:var(--surface-2);display:grid;place-items:center;overflow:hidden;position:relative}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.thumb .glass{height:72%;width:auto}
+
+/* list view */
+.list{display:grid;gap:10px}
+.row{display:grid;grid-template-columns:72px 1fr auto;gap:14px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:10px;text-align:left;width:100%}
+.row:hover{border-color:var(--muted)}
+.row .thumb{width:72px;height:72px;border-radius:10px}
+.row .meta{min-width:0}
+.row h3{font-size:16.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .sub{color:var(--muted);font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .side{display:grid;justify-items:end;gap:6px;font-size:12.5px;color:var(--muted)}
+.tag-demo{font:500 10.5px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--hop);border:1px solid currentColor;border-radius:5px;padding:1px 5px;}
+
+/* grid views */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;text-align:left;padding:0;display:grid;min-width:0}
+.card:hover{border-color:var(--muted)}
+.card .thumb{aspect-ratio:1;max-width:100%}
+.card .info{padding:10px 12px 12px;display:grid;gap:4px;min-width:0}
+.card h3{font-size:15px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card .sub{font-size:12.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.grid.compact{grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px}
+.grid.compact .card{border-radius:10px}
+.grid.compact .info{padding:6px 8px 8px}
+.grid.compact h3{font-size:12.5px}
+.grid.compact .sub,.grid.compact .stars{display:none}
+
+.empty{text-align:center;padding:40px 16px;display:grid;gap:12px;justify-items:center}
+.empty .glass{width:70px}
+.fact{font-size:14px;color:var(--muted);max-width:52ch;margin:0 auto}
+.fact b{color:var(--fg);font-weight:600}
+
+/* sheets */
+.sheet{position:fixed;inset:0;z-index:50;background:var(--bg);overflow-y:auto;overscroll-behavior:contain;padding-top:env(safe-area-inset-top,0px);padding-bottom:calc(env(safe-area-inset-bottom,0px) + 32px)}
+.sheet.ed{z-index:55}
+.sheet-bar{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line)}
+.sheet-bar .wrap{display:flex;align-items:center;gap:6px;padding-block:8px}
+.sheet-bar h2{font-size:17px;margin-right:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.sheet-body{max-width:760px;padding-block:18px;display:grid;gap:18px}
+
+/* detail */
+.gallery{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;border-radius:var(--r);min-width:0}
+.gallery .slide{flex:0 0 100%;scroll-snap-align:start;aspect-ratio:4/3;max-width:100%;border-radius:var(--r);border:0;padding:0}
+.gallery-nav{display:flex;justify-content:center;gap:6px;margin-top:-6px}
+.gallery-nav button{width:8px;height:8px;border-radius:50%;border:0;background:var(--line);padding:0}
+.gallery-nav button[aria-current="true"]{background:var(--accent)}
+.d-head{display:grid;gap:6px}
+.d-head h1{font-size:clamp(26px,6vw,36px);font-weight:800;letter-spacing:-.02em}
+.d-head .sub{color:var(--muted);font-size:15px}
+.d-head .stars{font-size:22px}
+.facts{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:0;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.facts div{background:var(--surface);padding:12px 14px;min-width:0;box-shadow:1px 1px 0 var(--line)}
+.facts dt{font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.facts dd{margin:3px 0 0;font-weight:500;overflow-wrap:anywhere;display:flex;align-items:center;gap:8px}
+.swatch{width:16px;height:16px;border-radius:50%;border:1px solid var(--glass-line);flex:none;display:inline-block}
+.notes{white-space:pre-wrap;margin:0;font-size:15.5px;line-height:1.6}
+.links{display:flex;gap:8px;flex-wrap:wrap}
+.hscroll{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px;min-width:0}
+.hscroll .card{flex:0 0 132px}
+
+/* editor */
+.photos{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.slot{aspect-ratio:1;max-width:100%;border-radius:12px;border:1.5px dashed var(--line);background:var(--surface);display:grid;place-items:center;position:relative;overflow:hidden;color:var(--muted)}
+.slot.add{cursor:pointer}
+.slot.add:hover{border-color:var(--accent);color:var(--accent)}
+.slot img{width:100%;height:100%;object-fit:cover}
+.slot .tools{position:absolute;inset:auto 0 0 0;display:flex;justify-content:space-around;background:linear-gradient(transparent,rgba(0,0,0,.65));padding:14px 2px 3px}
+.slot .tools button{background:none;border:0;color:#fff;width:30px;height:30px;display:grid;place-items:center;border-radius:8px}
+.slot .tools .ic{width:17px;height:17px}
+.slot .main{position:absolute;top:6px;left:6px;font:600 10px var(--mono);text-transform:uppercase;background:var(--accent);color:var(--accent-ink);padding:2px 6px;border-radius:5px}
+.form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 14px}
+.f{display:grid;gap:5px;min-width:0}
+.f.wide{grid-column:1/-1}
+.f label{font-size:12.5px;font-weight:600;color:var(--muted);letter-spacing:.02em}
+.f input,.f textarea,.f select{width:100%;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-width:0}
+.f input:focus,.f textarea:focus{border-color:var(--accent);outline:none}
+.f textarea{min-height:110px;resize:vertical}
+.unit{display:flex;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding-right:12px}
+.unit input{border:0;background:none}
+.unit span{font:500 12.5px var(--mono);color:var(--muted);white-space:nowrap}
+.pair{display:grid;grid-template-columns:1fr 92px;gap:8px}
+.ratein{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.ratebox{position:relative;display:inline-block}
+.ratebox .stars{font-size:32px;letter-spacing:4px}
+.ratebox input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;margin:0}
+.rateval{font:500 14px var(--mono);color:var(--muted)}
+.ebcrow{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center}
+.ebcrow input[type=range]{padding:0;border:0;background:none;accent-color:var(--accent)}
+.ebcbar{height:8px;border-radius:4px;background:linear-gradient(90deg,#FFE699,#FBB123,#E58500,#C35900,#A13700,#7B1A00,#5A0A02,#36080A)}
+.err{color:var(--danger);font-size:13px}
+@media (max-width:520px){.form{grid-template-columns:1fr}.photos{gap:6px}}
+
+/* viewer */
+.viewer{position:fixed;inset:0;z-index:70;background:#0B0A08;display:grid;grid-template-rows:auto 1fr auto;color:#F3EFE6;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+.viewer .vbar{display:flex;justify-content:space-between;align-items:center;padding:8px max(12px,env(safe-area-inset-left,0px))}
+.viewer .iconbtn{color:#F3EFE6}
+.viewer .iconbtn:hover{background:rgba(255,255,255,.1)}
+.viewer img{max-width:100%;max-height:100%;object-fit:contain;margin:auto;display:block;min-height:0}
+.viewer .vimg{display:grid;min-height:0;padding:0 8px}
+.viewer .vnav{display:flex;justify-content:center;gap:24px;padding:10px}
+
+/* dialog + toast */
+.dlg{position:fixed;inset:0;z-index:90;background:var(--scrim);display:grid;place-items:center;padding:20px}
+.dlg-box{background:var(--surface);border-radius:18px;padding:22px;max-width:420px;width:100%;display:grid;gap:10px;box-shadow:0 30px 60px -20px rgba(0,0,0,.5)}
+.dlg-box h3{font-size:19px}
+.dlg-box p{margin:0;color:var(--muted)}
+.dlg-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:8px;flex-wrap:wrap}
+.toast{position:fixed;z-index:95;left:50%;bottom:calc(var(--tabh) + env(safe-area-inset-bottom,0px) + 90px);transform:translateX(-50%);display:grid;gap:8px;width:min(440px,calc(100% - 32px));pointer-events:none}
+.toast div{background:var(--fg);color:var(--bg);border-radius:12px;padding:12px 16px;font-size:14px;box-shadow:0 12px 30px -12px rgba(0,0,0,.5);animation:pop .25s ease-out}
+.toast div b{display:block;color:var(--accent-soft)}
+@keyframes pop{from{transform:translateY(8px);opacity:.3}}
+
+/* stats */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:0;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.kpis div{background:var(--surface);padding:14px 16px;display:grid;gap:2px;box-shadow:1px 1px 0 var(--line)}
+.kpis b{font:800 28px var(--display);letter-spacing:-.02em}
+.kpis span{font-size:12.5px;color:var(--muted)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:18px}
+.bars{display:grid;gap:9px}
+.bar{display:grid;grid-template-columns:minmax(0,9.5em) 1fr 2.6em;gap:10px;align-items:center;font-size:13.5px}
+.bar .lbl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:flex;align-items:center;gap:6px}
+.bar .trk{height:10px;background:var(--surface-2);border-radius:5px;overflow:hidden}
+.bar .fill{height:100%;background:var(--accent);border-radius:5px}
+.bar .v{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums;color:var(--muted)}
+.mapwrap{border-radius:10px;overflow:hidden;background:var(--surface-2)}
+.mapwrap svg{display:block;width:100%;height:auto}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal .wd{font:600 11px var(--body);color:var(--muted);text-align:center;letter-spacing:.06em;padding-bottom:2px}
+.cal button{aspect-ratio:1;max-width:100%;border:0;border-radius:8px;background:var(--surface-2);font:500 12.5px var(--mono);color:var(--muted);display:grid;place-items:center;padding:0;position:relative}
+.cal button.has{color:var(--accent-ink);font-weight:600}
+.cal button.today{box-shadow:inset 0 0 0 2px var(--fg)}
+.cal button.sel{outline:2px solid var(--accent);outline-offset:1px}
+.cal .blank{visibility:hidden}
+.calhead{display:flex;align-items:center;gap:4px}
+.calhead h3{font-size:16px;min-width:9.5em;text-align:center;text-transform:capitalize}
+.daylist{display:grid;gap:8px;margin-top:12px}
+
+/* achievements */
+.achsum{display:grid;gap:10px}
+.achsum .big{font:800 40px var(--display);letter-spacing:-.03em}
+.prog{height:10px;background:var(--surface-2);border-radius:5px;overflow:hidden}
+.prog i{display:block;height:100%;background:var(--accent);border-radius:5px}
+.achs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:10px}
+.ach{display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px}
+.ach .medal{width:44px;height:44px}
+.ach h3{font-size:15px;font-weight:600;font-family:var(--body)}
+.ach p{margin:1px 0 6px;font-size:12.5px;color:var(--muted)}
+.ach .pts{font:500 12.5px var(--mono);color:var(--muted);align-self:start}
+.ach.on .pts{color:var(--accent)}
+.ach:not(.on) .medal{opacity:.4;filter:grayscale(1)}
+.ach .prog{height:6px}
+.ach .quip{font-style:italic;color:var(--hop)}
+
+/* settings */
+.set{display:grid;gap:14px}
+.setrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,260px);gap:12px;align-items:center}
+.setrow p{margin:2px 0 0;font-size:13px;color:var(--muted)}
+.setrow b{font-weight:600}
+.checks{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px 14px}
+.checks label{display:flex;gap:8px;align-items:center;font-size:14px}
+.checks input{accent-color:var(--accent);width:17px;height:17px}
+.qual{display:grid;gap:6px}
+.qual label{display:flex;gap:10px;align-items:center;font-size:14px}
+.qual input{accent-color:var(--accent)}
+@media (max-width:600px){.setrow{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;scroll-behavior:auto!important}}
+</style>
+
+<header class="top">
+  <div class="wrap top-in">
+    <h1 class="brand">Carnet <span>Houblon</span></h1>
+    <label class="search" id="searchBox"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" placeholder="Nom, brasserie, style, pays, lieu, notes…" aria-label="Rechercher dans la collection"></label>
+  </div>
+</header>
+
+<main class="wrap" id="main"><div class="view"><div class="empty"><p class="muted">Ouverture du carnet…</p></div></div></main>
+
+<nav class="tabs" aria-label="Sections"><div class="tabs-in" id="tabs"></div></nav>
+<button class="fab" id="fab" aria-label="Ajouter une bière" aria-expanded="false"></button>
+<div class="fabmenu" id="fabmenu" hidden></div>
+
+<section class="sheet" id="detail" hidden aria-label="Fiche bière"></section>
+<section class="sheet ed" id="editor" hidden aria-label="Édition"></section>
+<div class="viewer" id="viewer" hidden></div>
+<div class="dlg" id="dlg" hidden></div>
+<div class="toast" id="toast" aria-live="polite"></div>
+
+<input type="file" id="pick" accept="image/*" multiple hidden>
+<input type="file" id="cam" accept="image/*" capture="environment" hidden>
+<input type="file" id="importFile" accept=".json,application/json" multiple hidden>
+
+<script>
+"use strict";
+/* ---------- helpers ---------- */
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>String(s??'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+const uid=()=>{try{return crypto.randomUUID()}catch(e){return Date.now().toString(36)+Math.random().toString(36).slice(2)}};
+const pad=n=>String(n).padStart(2,'0');
+const isoDay=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=()=>isoDay(new Date());
+const fmtDate=s=>{if(!s)return'';const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})};
+const fmtNum=(v,dec=1)=>v==null||v===''?'':Number(v).toLocaleString('fr-FR',{maximumFractionDigits:dec});
+const toNum=v=>{if(v==null)return null;const s=String(v).trim().replace(',','.');if(s==='')return null;const n=Number(s);return isFinite(n)?n:null};
+
+const P={
+ glass:'<path d="M6 4h12l-1.5 16h-9z"/><path d="M6.6 9h10.8"/>',
+ chart:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+ trophy:'<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8"/>',
+ sliders:'<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
+ list:'<path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>',
+ grid:'<rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/>',
+ compact:'<path d="M4 4h4v4H4zM10 4h4v4h-4zM16 4h4v4h-4zM4 10h4v4H4zM10 10h4v4h-4zM16 10h4v4h-4zM4 16h4v4H4zM10 16h4v4h-4zM16 16h4v4h-4z"/>',
+ plus:'<path d="M12 5v14M5 12h14"/>',
+ camera:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+ image:'<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 17-5-5-9 8"/>',
+ text:'<path d="M5 6h14M5 12h14M5 18h9"/>',
+ pen:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',
+ back:'<path d="M15 5l-7 7 7 7"/>', next:'<path d="M9 5l7 7-7 7"/>',
+ trash:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
+ rotate:'<path d="M20 12a8 8 0 1 1-3-6.2"/><path d="M20 4v5h-5"/>',
+ x:'<path d="M6 6l12 12M18 6 6 18"/>',
+ copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/>',
+ star:'<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
+ download:'<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>', upload:'<path d="M12 20V9M7 14l5-5 5 5M5 4h14"/>',
+ ext:'<path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/>', check:'<path d="M5 12l5 5 9-10"/>'
+};
+const ic=(n,cls='')=>`<svg class="ic ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]}</svg>`;
+
+/* ---------- beer colour (EBC → SRM → RGB) ---------- */
+const SRM=['#FFE699','#FFD878','#FFCA5A','#FFBF42','#FBB123','#F8A600','#F39C00','#EA8F00','#E58500','#DE7C00','#D77200','#CF6900','#CB6200','#C35900','#BB5100','#B54C00','#B04500','#A63E00','#A13700','#9B3200','#952D00','#8E2900','#882300','#821E00','#7B1A00','#771900','#701400','#6A0E00','#660D00','#5E0B00','#5A0A02','#600903','#520907','#4C0505','#470606','#440607','#3F0708','#3B0607','#3A070B','#36080A'];
+const ebcColor=e=>SRM[Math.max(0,Math.min(39,Math.round(e*0.508)-1))];
+function glassSVG(ebc){
+  const has=ebc!=null&&ebc!=='';const c=has?ebcColor(+ebc):'var(--glass-empty)';
+  return `<svg class="glass" viewBox="0 0 60 80" aria-hidden="true"><path d="M14 12 L46 12 L42.5 72 Q30 77 17.5 72 Z" fill="${c}"/><circle cx="24" cy="50" r="1.6" fill="rgba(255,255,255,.4)"/><circle cx="33" cy="38" r="1.2" fill="rgba(255,255,255,.4)"/><circle cx="29" cy="60" r="1.4" fill="rgba(255,255,255,.35)"/><path d="M12 10 Q11 3 19 4 Q23 -.5 30 2.5 Q36 -.5 41 3.5 Q49 3 48 10 Q48.5 16 43 16 L17 16 Q11.5 16 12 10Z" fill="var(--foam)"/><path d="M14 12 L46 12 L42.5 72 Q30 77 17.5 72 Z" fill="none" stroke="var(--glass-line)" stroke-width="1.4"/></svg>`;
+}
+const starsHTML=(r,extra='')=>r==null?`<span class="stars none ${extra}" style="--r:0%" aria-label="Non notée"></span>`:`<span class="stars ${extra}" style="--r:${r/5*100}%" aria-label="${fmtNum(r)} sur 5"></span>`;
+
+/* ---------- countries (from the original app's table: code, continent, centroid) ---------- */
+const RAW="AD,EU,42.5,1.6|AE,AS,23.4,53.8|AF,AS,33.9,67.7|AG,NA,17.1,-61.8|AI,NA,18.2,-63.1|AL,EU,41.2,20.2|AM,AS,40.1,45.0|AN,NA,12.2,-69.1|AO,AF,-11.2,17.9|AQ,AQ,-75.3,-0.1|AR,SA,-38.4,-63.6|AS,NA,-14.3,-170.1|AT,EU,47.5,14.6|AU,AU,-25.3,133.8|AW,NA,12.5,-70.0|AZ,AS,40.1,47.6|BA,EU,43.9,17.7|BB,NA,13.2,-59.5|BD,AS,23.7,90.4|BE,EU,50.5,4.5|BF,AF,12.2,-1.6|BG,EU,42.7,25.5|BH,AS,25.9,50.6|BI,AF,-3.4,29.9|BJ,AF,9.3,2.3|BM,NA,32.3,-64.8|BN,AS,4.5,114.7|BO,SA,-16.3,-63.6|BR,SA,-14.2,-51.9|BS,NA,25.0,-77.4|BT,AS,27.5,90.4|BW,AF,-22.3,24.7|BY,EU,53.7,28.0|BZ,NA,17.2,-88.5|CA,NA,56.1,-106.3|CD,AF,-4.0,21.8|CF,AF,6.6,20.9|CG,AF,-0.2,15.8|CH,EU,46.8,8.2|CI,AF,7.5,-5.5|CK,AU,-21.2,-159.8|CL,SA,-35.7,-71.5|CM,AF,7.4,12.4|CN,AS,35.9,104.2|CO,SA,4.6,-74.3|CR,NA,9.7,-83.8|CU,NA,21.5,-77.8|CV,AF,16.0,-24.0|CY,EU,35.1,33.4|CZ,EU,49.8,15.5|DE,EU,51.2,10.5|DJ,AF,11.8,42.6|DK,EU,56.3,9.5|DM,NA,15.4,-61.4|DO,NA,18.7,-70.2|DZ,AF,28.0,1.7|EC,SA,-1.8,-78.2|EE,EU,58.6,25.0|EG,AF,26.8,30.8|EH,AF,24.2,-12.9|ER,AF,15.2,39.8|ES,EU,40.5,-3.7|ET,AF,9.1,40.5|FI,EU,61.9,25.7|FJ,AU,-16.6,179.4|FM,AU,7.4,150.6|FO,EU,61.9,-6.9|FR,EU,46.2,2.2|GA,AF,-0.8,11.6|GB,EU,55.4,-3.4|GD,NA,12.3,-61.6|GE,EU,42.3,43.4|GG,EU,49.5,-2.6|GH,AF,7.9,-1.0|GI,EU,36.1,-5.3|GL,NA,71.7,-42.6|GM,AF,13.4,-15.3|GN,AF,9.9,-9.7|GP,NA,17.0,-62.1|GQ,AF,1.7,10.3|GR,EU,39.1,21.8|GT,NA,15.8,-90.2|GU,AU,13.4,144.8|GW,AF,11.8,-15.2|GY,SA,4.9,-58.9|HK,AS,22.4,114.1|HN,NA,15.2,-86.2|HR,EU,45.1,15.2|HT,NA,19.0,-72.3|HU,EU,47.2,19.5|ID,AS,-0.8,113.9|IE,EU,53.4,-8.2|IL,AS,31.0,34.9|IM,EU,54.2,-4.5|IN,AS,20.6,79.0|IQ,AS,33.2,43.7|IR,AS,32.4,53.7|IS,EU,65.0,-19.0|IT,EU,41.9,12.6|JE,EU,49.2,-2.1|JM,NA,18.1,-77.3|JO,AS,30.6,36.2|JP,AS,36.2,138.3|KE,AF,-0.0,37.9|KG,AS,41.2,74.8|KH,AS,12.6,105.0|KI,AU,-3.4,-168.7|KM,AF,-11.9,43.9|KN,NA,17.4,-62.8|KO,EU,42.7,21.2|KP,AS,40.3,127.5|KR,AS,35.9,127.8|KW,AS,29.3,47.5|KY,NA,19.5,-80.6|KZ,AS,48.0,66.9|LA,AS,19.9,102.5|LB,AS,33.9,35.9|LC,NA,13.9,-61.0|LI,EU,47.2,9.6|LK,AS,7.9,80.8|LR,AF,6.4,-9.4|LS,AF,-29.6,28.2|LT,EU,55.2,23.9|LU,EU,49.8,6.1|LV,EU,56.9,24.6|LY,AF,26.3,17.2|MA,AF,31.8,-7.1|MC,EU,43.8,7.4|MD,EU,47.4,28.4|ME,EU,42.7,19.4|MG,AF,-18.8,46.9|MH,AU,7.1,171.2|MK,EU,41.6,21.7|ML,AF,17.6,-4.0|MM,AS,21.9,96.0|MN,AS,46.9,103.8|MO,AS,22.2,113.5|MQ,NA,14.6,-61.0|MR,AF,21.0,-10.9|MS,NA,16.7,-62.2|MT,EU,35.9,14.4|MU,AF,-20.3,57.6|MV,AS,3.2,73.2|MW,AF,-13.3,34.3|MX,NA,23.6,-102.6|MY,AS,4.2,102.0|MZ,AF,-18.7,35.5|NA,AF,-23.0,18.5|NC,AU,-20.9,165.6|NE,AF,17.6,8.1|NG,AF,9.1,8.7|NI,NA,12.9,-85.2|NL,EU,52.1,5.3|NO,EU,60.5,8.5|NP,AS,28.4,84.1|NR,AU,-0.5,166.9|NZ,AU,-40.9,174.9|OM,AS,21.5,55.9|PA,NA,8.5,-80.8|PE,SA,-9.2,-75.0|PF,AU,-17.7,-149.4|PG,AU,-6.3,144.0|PH,AS,12.9,121.8|PK,AS,30.4,69.3|PL,EU,51.9,19.1|PR,NA,18.2,-66.6|PS,AS,32.0,35.2|PT,EU,39.4,-8.2|PW,AU,7.5,134.6|PY,SA,-23.4,-58.4|QA,AS,25.4,51.2|RE,AF,-21.1,55.5|RO,EU,45.9,25.0|RS,EU,44.0,21.0|RU,EU,61.5,105.3|RW,AF,-1.9,29.9|SA,AS,23.9,45.1|SB,AU,-9.6,160.2|SC,AF,-4.7,55.5|SD,AF,12.9,30.2|SE,EU,60.1,18.6|SG,AS,1.4,103.8|SI,EU,46.2,15.0|SK,EU,48.7,19.7|SL,AF,8.5,-11.8|SM,EU,43.9,12.5|SN,AF,14.5,-14.5|SO,AF,5.2,46.2|SR,SA,3.9,-56.0|ST,AF,0.2,6.6|SV,NA,13.8,-88.9|SY,AS,34.8,39.0|SZ,AF,-26.5,31.5|TC,NA,21.7,-71.8|TD,AF,15.5,18.7|TG,AF,8.6,0.8|TH,AS,15.9,101.0|TJ,AS,38.9,71.3|TL,AS,-8.9,125.7|TM,AS,39.0,59.6|TN,AF,33.9,9.5|TO,AU,-21.2,-175.2|TR,EU,39.0,35.2|TT,NA,10.7,-61.2|TV,AU,-7.1,177.6|TW,AS,23.7,121.0|TZ,AF,-6.4,34.9|UA,EU,48.4,31.2|UG,AF,1.4,32.3|US,NA,37.1,-95.7|UY,SA,-32.5,-55.8|UZ,AS,41.4,64.6|VA,EU,41.9,12.5|VC,NA,13.0,-61.3|VE,SA,6.4,-66.6|VG,NA,18.4,-64.6|VI,NA,18.3,-64.9|VN,AS,14.1,108.3|VU,AU,-15.4,167.0|WS,AU,-13.8,-172.1|YE,AS,15.6,48.5|ZA,AF,-30.6,22.9|ZM,AF,-13.1,27.8|ZW,AF,-19.0,29.2|GB_ENG,EU,52.4,-1.2|GB_SCT,EU,56.5,-4.2|GB_WLS,EU,52.1,-3.8|GB_NIR,EU,54.8,-6.5";
+let DN=null;try{DN=new Intl.DisplayNames(['fr'],{type:'region'})}catch(e){}
+const EXTRA_NAMES={GB_ENG:'Angleterre',GB_SCT:'Écosse',GB_WLS:'Pays de Galles',GB_NIR:'Irlande du Nord',KO:'Kosovo',AN:'Antilles néerlandaises'};
+const COUNTRIES=RAW.split('|').filter(Boolean).map(s=>{const[c,ct,la,lo]=s.split(',');let name=EXTRA_NAMES[c];if(!name){try{name=DN?DN.of(c):c}catch(e){name=c}}return{code:c,cont:ct,lat:+la,lng:+lo,name}}).sort((a,b)=>a.name.localeCompare(b.name,'fr'));
+const CBY=Object.fromEntries(COUNTRIES.map(c=>[c.code,c]));
+const CBYNAME=Object.fromEntries(COUNTRIES.map(c=>[norm(c.name),c]));
+const countryName=v=>v?(CBY[v]?.name||v):'';
+const CONT={EU:'Europe',NA:'Amérique du Nord',SA:'Amérique du Sud',AS:'Asie',AF:'Afrique',AU:'Océanie',AQ:'Antarctique'};
+const FLAGLESS=new Set(['GB_ENG','GB_SCT','GB_WLS','GB_NIR','AN']);
+const flag=code=>{if(!code||!CBY[code]||FLAGLESS.has(code))return'';const cc=code==='KO'?'XK':code;return String.fromCodePoint(...[...cc].map(ch=>127397+ch.charCodeAt(0)))};
+
+/* ---------- fields ---------- */
+const FIELDS=[
+ {k:'rating',label:'Note'},{k:'style',label:'Style'},{k:'brewery',label:'Brasserie'},{k:'country',label:'Pays'},
+ {k:'place',label:'Lieu'},{k:'date',label:'Date'},{k:'size',label:'Contenance'},{k:'abv',label:'Alcool (% vol.)'},
+ {k:'ibu',label:'Amertume (IBU)'},{k:'ebc',label:'Couleur (EBC)'},{k:'blg',label:'Extrait (°BLG)'},{k:'price',label:'Prix'},{k:'notes',label:'Notes'}];
+const DEF_STYLES=['Lager','Pils','Helles','IPA','NEIPA','Double IPA','Pale Ale','Session IPA','Blanche (Witbier)','Weizen','Saison','Blonde belge','Triple','Double (Dubbel)','Quadruple','Ambrée','Brune','Bock','Stout','Imperial Stout','Porter','Sour','Gose','Lambic','Gueuze','Kriek','Barley Wine','Bière de garde','Trappiste','Sans alcool'];
+const DEF_SIZES=['25 cl','33 cl','37,5 cl','44 cl','50 cl','75 cl','Pression 25 cl','Pression 50 cl','Canette 33 cl','Canette 44 cl'];
+const DEF_CUR=['EUR','USD','GBP','CHF','CAD','CZK','DKK','SEK','PLN','JPY'];
+const QUAL={low:{max:900,q:.72,label:'Légère',hint:'environ 150 Ko par photo'},mid:{max:1280,q:.8,label:'Standard',hint:'environ 300 Ko par photo'},high:{max:1800,q:.86,label:'Haute',hint:'environ 600 Ko par photo'}};
+
+const FACTS=["Un verre de bière contient plus de 90 % d'eau.","Après le thé, la bière est la boisson la plus consommée au monde.","Les ouvriers des pyramides d'Égypte étaient payés en bière : environ 4 litres par jour.","La plus ancienne recette de bière connue a plus de 4 000 ans ; elle vient des Sumériens.","Le code d'Hammurabi punissait de mort les taverniers qui coupaient la bière avec de l'eau.","La République tchèque est le pays où l'on boit le plus de bière par habitant.","Les bouteilles brunes protègent la bière de la lumière et la gardent plus fraîche.","Il vaut mieux stocker les bières debout : cela limite l'oxydation et le contact avec la capsule.","La soupe à la bière était un petit-déjeuner courant dans l'Europe médiévale.","Les premières canettes de bière ont été produites en 1935.","Il y a un cratère baptisé Beer sur la Lune.","La cénosillicaphobie est la peur du verre de bière vide.","On boit plus de Guinness au Nigeria qu'en Irlande.","George Washington avait sa propre brasserie à Mount Vernon.","Au Japon, on trouve de la bière dans les distributeurs automatiques.","La plus grande fête de la bière au monde est l'Oktoberfest, à Munich.","La Prohibition américaine a duré 13 ans, 10 mois et 19 jours."];
+const fact=()=>FACTS[Math.floor(Math.random()*FACTS.length)];
+
+/* ---------- storage (IndexedDB, kept on this device) ---------- */
+const store={db:null,mem:{beers:new Map(),meta:new Map()}};
+function openDB(){return new Promise(res=>{let done=false;const fin=()=>{if(!done){done=true;res()}};
+  try{const r=indexedDB.open('carnet-houblon',1);
+    r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains('beers'))d.createObjectStore('beers',{keyPath:'id'});if(!d.objectStoreNames.contains('meta'))d.createObjectStore('meta')};
+    r.onsuccess=()=>{store.db=r.result;fin()};r.onerror=fin;r.onblocked=fin;}catch(e){fin()}
+  setTimeout(fin,4000)})}
+function tx(name,mode,fn){return new Promise((res,rej)=>{if(!store.db){try{res(fn(null))}catch(e){rej(e)}return}
+  try{const t=store.db.transaction(name,mode),s=t.objectStore(name);const out=fn(s);t.oncomplete=()=>res(out instanceof IDBRequest?out.result:out);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)}catch(e){rej(e)}})}
+const dbAll=()=>store.db?tx('beers','readonly',s=>s.getAll()):Promise.resolve([...store.mem.beers.values()]);
+const dbPut=b=>store.db?tx('beers','readwrite',s=>s.put(b)):(store.mem.beers.set(b.id,b),Promise.resolve());
+const dbDel=id=>store.db?tx('beers','readwrite',s=>s.delete(id)):(store.mem.beers.delete(id),Promise.resolve());
+const dbClear=()=>store.db?tx('beers','readwrite',s=>s.clear()):(store.mem.beers.clear(),Promise.resolve());
+const metaGet=k=>store.db?tx('meta','readonly',s=>s.get(k)):Promise.resolve(store.mem.meta.get(k));
+const metaSet=(k,v)=>store.db?tx('meta','readwrite',s=>s.put(v,k)):(store.mem.meta.set(k,v),Promise.resolve());
+
+/* ---------- state ---------- */
+const S={beers:[],settings:{country:'FR',currency:'EUR',quality:'mid',hidden:[],view:'list',sort:'date-desc'},q:'',lastBackup:null,installed:null,calMonth:null,calDay:null,demoChecked:false};
+const urls=new WeakMap();
+const urlOf=b=>{if(!(b instanceof Blob))return'';let u=urls.get(b);if(!u){u=URL.createObjectURL(b);urls.set(b,u)}return u};
+
+/* ---------- toast & dialog ---------- */
+function toast(msg,title){const el=document.createElement('div');el.innerHTML=(title?`<b>${esc(title)}</b>`:'')+esc(msg);$('#toast').append(el);setTimeout(()=>el.remove(),title?5200:3200)}
+function ask({title,text,ok='Confirmer',cancel='Annuler',danger=false}){return new Promise(res=>{const d=$('#dlg');
+  d.innerHTML=`<div class="dlg-box" role="alertdialog" aria-modal="true" aria-labelledby="dlgT"><h3 id="dlgT">${esc(title)}</h3>${text?`<p>${esc(text)}</p>`:''}<div class="dlg-actions"><button class="btn ghost" id="dlgNo">${esc(cancel)}</button><button class="btn ${danger?'danger solid':'primary'}" id="dlgYes">${esc(ok)}</button></div></div>`;
+  d.hidden=false;const close=v=>{d.hidden=true;d.innerHTML='';document.removeEventListener('keydown',k);res(v)};
+  const k=e=>{if(e.key==='Escape')close(false)};document.addEventListener('keydown',k);
+  $('#dlgNo').onclick=()=>close(false);$('#dlgYes').onclick=()=>close(true);d.onclick=e=>{if(e.target===d)close(false)};$('#dlgYes').focus()})}
+
+/* ---------- achievements ---------- */
+const uniq=(arr)=>new Set(arr.filter(v=>v!=null&&String(v).trim()!=='').map(v=>norm(v).trim()));
+function counts(beers){
+  const conts=new Set(beers.map(b=>CBY[b.country]?.cont).filter(Boolean));
+  const dates=beers.map(b=>b.date).filter(Boolean).sort();
+  const ageDays=dates.length?Math.floor((Date.now()-new Date(dates[0]+'T00:00').getTime())/864e5):0;
+  return{beers:beers.length,breweries:uniq(beers.map(b=>b.brewery)).size,styles:uniq(beers.map(b=>b.style)).size,countries:uniq(beers.map(b=>b.country)).size,
+    places:uniq(beers.map(b=>b.place)).size,conts,ageDays,best:beers.some(b=>b.rating===5),worst:beers.some(b=>b.rating!=null&&b.rating<=.5)};
+}
+const ACH=(()=>{const a=[];
+  a.push({id:'installed',g:'Spécial',t:'Première récompense',d:'Ouvrir le carnet',pts:5,goal:1,val:()=>1,quip:"Tu mérites bien une récompense pour être là :)"});
+  [[1,10,'Première bière',"Plus que 9 999 ;)"],[10,20],[50,40],[100,60,null,"C'est officiel : tu es le meilleur collectionneur du quartier :)"],[200,80],[500,150,null,"Retourne-toi, quelqu'un vient d'en rester bouche bée :)"],[1000,300,null,"Soyons honnêtes : tu es génial :)"]].forEach(([n,p,t,q])=>a.push({id:'b'+n,g:'Collection',t:t||`${n.toLocaleString('fr-FR')} bières`,d:`${n.toLocaleString('fr-FR')} bière${n>1?'s':''} dans la collection`,pts:p,goal:n,val:c=>c.beers,quip:q}));
+  [[10,20],[20,30],[50,60],[100,100],[150,150]].forEach(([n,p])=>a.push({id:'br'+n,g:'Brasseries',t:`${n} brasseries`,d:`${n} brasseries différentes`,pts:p,goal:n,val:c=>c.breweries}));
+  [[5,10],[10,20],[20,30],[30,45],[40,60],[50,80],[75,120]].forEach(([n,p])=>a.push({id:'st'+n,g:'Styles',t:`${n} styles`,d:`${n} styles différents`,pts:p,goal:n,val:c=>c.styles}));
+  [[10,30],[20,50],[50,100],[100,200,"Il existe vraiment autant de pays ? ;)"],[150,300]].forEach(([n,p,q])=>a.push({id:'co'+n,g:'Pays',t:`${n} pays`,d:`Des bières de ${n} pays`,pts:p,goal:n,val:c=>c.countries,quip:q}));
+  [['EU','d\'Europe',15],['NA','d\'Amérique du Nord',20,"Si tu ne l'as pas bue avec un burger, ça ne compte pas :)"],['SA','d\'Amérique du Sud',25,"Brassée en pleine jungle amazonienne ;)"],['AS','d\'Asie',25],['AF','d\'Afrique',30,"Il existe une bière à la banane en Afrique."],['AU','d\'Océanie',30,"Attention aux kangourous, ils pourraient te voler ta bière ;)"]].forEach(([c,n,p,q])=>a.push({id:'ct'+c,g:'Continents',t:`Bière ${n}`,d:`Une bière ${n} dans la collection`,pts:p,goal:1,val:x=>x.conts.has(c)?1:0,quip:q}));
+  a.push({id:'world',g:'Continents',t:'Tour du monde',d:'Une bière de chaque continent habité',pts:100,goal:6,val:x=>['EU','NA','SA','AS','AF','AU'].filter(k=>x.conts.has(k)).length});
+  [[1,10],[3,15],[6,25],[12,50],[18,75],[24,100]].forEach(([m,p])=>a.push({id:'age'+m,g:'Fidélité',t:m<12?`${m} mois de collection`:`${m/12===1?'Un an':m/12+' ans'} de collection`,d:`Ta première bière date d'il y a ${m} mois`,pts:p,goal:m*30,val:c=>c.ageDays,unit:'j'}));
+  a.push({id:'best',g:'Spécial',t:'La meilleure bière',d:'Une bière notée 5 étoiles',pts:15,goal:1,val:c=>c.best?1:0,quip:"Les bières 5 étoiles n'existent pas… tu as peut-être un peu trop bu ;)"});
+  a.push({id:'worst',g:'Spécial',t:'La pire bière',d:'Une bière notée ½ étoile ou moins',pts:15,goal:1,val:c=>c.worst?1:0,quip:"Ça a dû être la pire expérience de ta vie ;)"});
+  return a})();
+const unlockedSet=beers=>{const c=counts(beers);return new Set(ACH.filter(a=>a.val(c)>=a.goal).map(a=>a.id))};
+function medalSVG(on){return `<svg class="medal" viewBox="0 0 44 44" aria-hidden="true"><path d="M14 2h7l3 12h-7z" fill="var(--hop)"/><path d="M30 2h-7l-3 12h7z" fill="var(--accent)"/><circle cx="22" cy="27" r="14" fill="${on?'var(--star)':'var(--line)'}"/><circle cx="22" cy="27" r="10" fill="none" stroke="var(--foam)" stroke-width="1.5" opacity=".7"/><path d="M22 20l2 4.2 4.6.6-3.3 3.2.8 4.6L22 30.4l-4.1 2.2.8-4.6-3.3-3.2 4.6-.6z" fill="var(--foam)"/></svg>`}
+
+/* ---------- routing / shell ---------- */
+const VIEWS=[['collection','Collection','glass'],['stats','Statistiques','chart'],['succes','Succès','trophy'],['reglages','Réglages','sliders']];
+const route=()=>{const h=location.hash.slice(1);return VIEWS.some(v=>v[0]===h)?h:'collection'};
+function renderTabs(){const r=route();$('#tabs').innerHTML=VIEWS.map(([id,l,i])=>`<a href="#${id}" ${id===r?'aria-current="page"':''}>${ic(i)}<span>${l}</span></a>`).join('')}
+function render(){renderTabs();const r=route();$('#searchBox').hidden=r!=='collection';
+  ({collection:renderCollection,stats:renderStats,succes:renderAch,reglages:renderSettings})[r]()}
+window.addEventListener('hashchange',()=>{closeSheets();render();scrollTo(0,0)});
+
+/* ---------- collection ---------- */
+function sorted(list){const s=S.settings.sort,a=[...list];
+  const byDate=(x,y)=>(x.date||'').localeCompare(y.date||'')||(x.created-y.created);
+  if(s==='date-desc')a.sort((x,y)=>byDate(y,x));else if(s==='date-asc')a.sort(byDate);
+  else if(s==='name')a.sort((x,y)=>x.name.localeCompare(y.name,'fr'));
+  else if(s==='rating-desc')a.sort((x,y)=>(y.rating??-1)-(x.rating??-1)||byDate(y,x));
+  else if(s==='rating-asc')a.sort((x,y)=>(x.rating??99)-(y.rating??99)||byDate(y,x));
+  else if(s==='abv-desc')a.sort((x,y)=>(y.abv??-1)-(x.abv??-1));
+  return a}
+function filtered(){const q=norm(S.q).trim();if(!q)return S.beers;const words=q.split(/\s+/);
+  return S.beers.filter(b=>{const hay=norm([b.name,b.brewery,b.style,countryName(b.country),b.place,b.notes,b.size].join(' '));return words.every(w=>hay.includes(w))})}
+const thumbHTML=b=>`<div class="thumb">${b.photos?.length?`<img src="${urlOf(b.photos[0])}" alt="" loading="lazy">`:glassSVG(b.ebc)}</div>`;
+const subOf=b=>[b.brewery,b.style].filter(Boolean).join(' · ');
+const demoTag=b=>b.demo?'<span class="tag-demo">exemple</span>':'';
+function rowHTML(b){return `<button class="row" data-open="${esc(b.id)}">${thumbHTML(b)}<div class="meta"><h3>${esc(b.name)}</h3><div class="sub">${esc(subOf(b))||'&nbsp;'}</div><div class="sub">${flag(b.country)} ${esc(countryName(b.country))}${b.abv!=null?` · <span class="num">${fmtNum(b.abv)} %</span>`:''}</div></div><div class="side">${demoTag(b)}${starsHTML(b.rating)}<span>${b.date?new Date(b.date+'T00:00').toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'2-digit'}):''}</span></div></button>`}
+function cardHTML(b){return `<button class="card" data-open="${esc(b.id)}">${thumbHTML(b)}<div class="info"><h3>${esc(b.name)}</h3><div class="sub">${esc(b.brewery||b.style||countryName(b.country))||'&nbsp;'}</div>${starsHTML(b.rating)}</div></button>`}
+function renderCollection(){
+  const list=sorted(filtered()),v=S.settings.view,demoN=S.beers.filter(b=>b.demo).length;
+  let body;
+  if(!S.beers.length) body=`<div class="empty">${glassSVG(30)}<h2>Ta collection est vide</h2><p class="fact">Il existe plus de 50 000 bières différentes dans le monde. Mieux vaut commencer maintenant si tu veux toutes les goûter.</p><button class="btn primary" data-act="add">${ic('plus')} Ajouter ma première bière</button><p class="fact"><b>Le saviez-vous ?</b> ${esc(fact())}</p></div>`;
+  else if(!list.length) body=`<div class="empty"><h2>Aucune bière ne correspond</h2><p class="muted">La recherche porte sur le nom, la brasserie, le style, le pays, le lieu et les notes.</p><button class="btn" data-act="clearq">Effacer la recherche</button></div>`;
+  else if(v==='list') body=`<div class="list">${list.map(rowHTML).join('')}</div>`;
+  else body=`<div class="grid ${v==='compact'?'compact':''}">${list.map(cardHTML).join('')}</div>`;
+  $('#main').innerHTML=`<div class="view">
+    ${demoN?`<div class="banner"><p><b>${demoN} bières d'exemple</b> sont affichées pour te montrer l'application. Elles disparaîtront dès que tu les effaces.</p><button class="btn" data-act="cleardemo">Effacer les exemples</button></div>`:''}
+    ${S.beers.length?`<div class="toolbar"><div class="count num">${list.length}<small>${S.q?'résultat'+(list.length>1?'s':''):'bière'+(list.length>1?'s':'')}</small></div>
+      <select class="sel" id="sort" aria-label="Trier">${[['date-desc','Date (récentes)'],['date-asc','Date (anciennes)'],['name','Nom (A-Z)'],['rating-desc','Note (5 → 0)'],['rating-asc','Note (0 → 5)'],['abv-desc','Alcool (fort → léger)']].map(([k,l])=>`<option value="${k}" ${S.settings.sort===k?'selected':''}>${l}</option>`).join('')}</select>
+      <div class="seg" role="group" aria-label="Affichage">${[['list','Liste','list'],['grid','Grille','grid'],['compact','Grille compacte','compact']].map(([k,l,i])=>`<button class="iconbtn" data-view="${k}" aria-pressed="${v===k}" aria-label="${l}" title="${l}">${ic(i)}</button>`).join('')}</div></div>`:''}
+    ${body}</div>`;
+  const so=$('#sort');if(so)so.onchange=()=>{S.settings.sort=so.value;saveSettings();renderCollection()};
+}
+$('#q').addEventListener('input',e=>{S.q=e.target.value;renderCollection()});
+
+/* ---------- global click delegation ---------- */
+document.addEventListener('click',async e=>{
+  const o=e.target.closest('[data-open]');if(o){openDetail(o.dataset.open);return}
+  const vbtn=e.target.closest('[data-view]');if(vbtn){S.settings.view=vbtn.dataset.view;saveSettings();renderCollection();return}
+  const a=e.target.closest('[data-act]');if(!a)return;const act=a.dataset.act;
+  if(act==='add')openEditor(null);
+  else if(act==='clearq'){S.q='';$('#q').value='';renderCollection()}
+  else if(act==='cleardemo'){const ok=await ask({title:'Effacer les exemples ?',text:'Les bières marquées « exemple » seront supprimées. Tes propres bières ne sont pas touchées.',ok:'Effacer'});if(ok)clearDemo()}
+});
+async function clearDemo(){for(const b of S.beers.filter(b=>b.demo))await dbDel(b.id);S.beers=S.beers.filter(b=>!b.demo);toast('Exemples effacés');render()}
+
+/* ---------- FAB ---------- */
+$('#fab').innerHTML=ic('plus');
+$('#fabmenu').innerHTML=`<button data-start="cam">${ic('camera')} Prendre une photo</button><button data-start="pick">${ic('image')} Choisir dans la galerie</button><button data-start="text">${ic('text')} Saisir sans photo</button>`;
+function toggleFab(open){$('#fabmenu').hidden=!open;$('#fab').setAttribute('aria-expanded',open)}
+$('#fab').onclick=e=>{e.stopPropagation();toggleFab($('#fabmenu').hidden)};
+document.addEventListener('click',e=>{if(!e.target.closest('#fabmenu,#fab'))toggleFab(false)});
+let pendingStart=null;
+$('#fabmenu').onclick=e=>{const b=e.target.closest('[data-start]');if(!b)return;toggleFab(false);const m=b.dataset.start;
+  if(m==='text')openEditor(null);else{pendingStart='new';(m==='cam'?$('#cam'):$('#pick')).click()}};
+async function onFiles(files){files=[...files].filter(f=>f.type.startsWith('image/')||/\.(jpe?g|png|webp|heic|gif)$/i.test(f.name));if(!files.length)return;
+  const blobs=[];for(const f of files){const b=await processImage(f);if(b)blobs.push(b);else toast("Impossible de lire cette image. Essaie un fichier JPEG ou PNG.")}
+  if(!blobs.length)return;
+  if(pendingStart==='new'){pendingStart=null;openEditor(null,blobs)}else if(ED){addPhotos(blobs)}}
+['#pick','#cam'].forEach(s=>$(s).addEventListener('change',e=>{const f=e.target.files;onFiles(f).finally(()=>{e.target.value=''})}));
+
+/* ---------- images ---------- */
+function loadImg(src){return new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=src})}
+async function processImage(file,rotate=0){
+  const q=QUAL[S.settings.quality]||QUAL.mid;let src=null,w,h,url=null;
+  try{src=await createImageBitmap(file,{imageOrientation:'from-image'})}catch(e){try{url=URL.createObjectURL(file);src=await loadImg(url)}catch(e2){if(url)URL.revokeObjectURL(url);return null}}
+  w=src.width;h=src.height;const s=Math.min(1,q.max/Math.max(w,h));const cw=Math.round(w*s),chh=Math.round(h*s);
+  const rot=((rotate%360)+360)%360,swap=rot===90||rot===270;const c=document.createElement('canvas');c.width=swap?chh:cw;c.height=swap?cw:chh;
+  const x=c.getContext('2d');x.translate(c.width/2,c.height/2);x.rotate(rot*Math.PI/180);x.drawImage(src,-cw/2,-chh/2,cw,chh);
+  if(url)URL.revokeObjectURL(url);if(src.close)src.close();
+  return new Promise(res=>c.toBlob(b=>res(b),'image/jpeg',q.q))}
+
+/* ---------- detail ---------- */
+let CUR=null;
+function lockScroll(){document.body.style.overflow=($('#detail').hidden&&$('#editor').hidden&&$('#viewer').hidden)?'':'hidden'}
+function closeSheets(){$('#detail').hidden=true;$('#editor').hidden=true;$('#viewer').hidden=true;CUR=null;ED=null;lockScroll()}
+function openDetail(id){const b=S.beers.find(x=>x.id===id);if(!b)return;CUR=id;const el=$('#detail');
+  const ph=b.photos||[];const hid=new Set(S.settings.hidden);
+  const fact=(k,label,val)=>val!==''&&val!=null&&!hid.has(k)?`<div><dt>${label}</dt><dd>${val}</dd></div>`:'';
+  const facts=[fact('style','Style',esc(b.style)),fact('brewery','Brasserie',esc(b.brewery)),fact('country','Pays',b.country?`${flag(b.country)} ${esc(countryName(b.country))}`:''),fact('place','Lieu',esc(b.place)),fact('date','Date',esc(fmtDate(b.date))),fact('size','Contenance',esc(b.size)),
+    fact('abv','Alcool',b.abv!=null?`<span class="num">${fmtNum(b.abv)} % vol.</span>`:''),fact('ibu','Amertume',b.ibu!=null?`<span class="num">${fmtNum(b.ibu,0)} IBU</span>`:''),
+    fact('ebc','Couleur',b.ebc!=null?`<span class="swatch" style="background:${ebcColor(b.ebc)}"></span><span class="num">${fmtNum(b.ebc,0)} EBC · ${fmtNum(b.ebc*0.508,0)} SRM</span>`:''),
+    fact('blg','Extrait',b.blg!=null?`<span class="num">${fmtNum(b.blg)} °BLG</span>`:''),fact('price','Prix',b.price!=null?`<span class="num">${Number(b.price).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})} ${esc(b.currency||'')}</span>`:'')].join('');
+  const rel=b.brewery?S.beers.filter(x=>x.id!==b.id&&norm(x.brewery).trim()===norm(b.brewery).trim()):[];
+  const qs=encodeURIComponent([b.brewery,b.name].filter(Boolean).join(' '));
+  el.innerHTML=`<div class="sheet-bar"><div class="wrap"><button class="iconbtn" data-x="close" aria-label="Retour">${ic('back')}</button><h2>${esc(b.name)}</h2><button class="iconbtn" data-x="copy" aria-label="Copier la fiche" title="Copier la fiche">${ic('copy')}</button><button class="iconbtn" data-x="edit" aria-label="Modifier" title="Modifier">${ic('pen')}</button><button class="iconbtn" data-x="del" aria-label="Supprimer" title="Supprimer">${ic('trash')}</button></div></div>
+  <div class="wrap sheet-body">
+    ${ph.length?`<div class="gallery" id="gal">${ph.map((p,i)=>`<button class="slide thumb" data-photo="${i}" aria-label="Voir la photo ${i+1} en plein écran"><img src="${urlOf(p)}" alt="Photo ${i+1} de ${esc(b.name)}"></button>`).join('')}</div>${ph.length>1?`<div class="gallery-nav">${ph.map((_,i)=>`<button data-dot="${i}" aria-label="Photo ${i+1}" ${i===0?'aria-current="true"':''}></button>`).join('')}</div>`:''}`
+      :`<div class="thumb" style="aspect-ratio:16/9;border-radius:var(--r)">${glassSVG(b.ebc)}</div>`}
+    <div class="d-head">${b.demo?'<span class="eyebrow">Bière d\'exemple</span>':''}<h1>${esc(b.name)}</h1>${subOf(b)?`<div class="sub">${esc(subOf(b))}</div>`:''}${hid.has('rating')?'':starsHTML(b.rating)}</div>
+    ${facts?`<dl class="facts" style="margin:0">${facts}</dl>`:''}
+    ${b.notes&&!hid.has('notes')?`<div class="panel"><div class="eyebrow" style="margin-bottom:8px">Notes de dégustation</div><p class="notes">${esc(b.notes)}</p></div>`:''}
+    ${rel.length?`<div><div class="eyebrow" style="margin-bottom:10px">Même brasserie · ${rel.length}</div><div class="hscroll">${rel.map(cardHTML).join('')}</div></div>`:''}
+    <div><div class="eyebrow" style="margin-bottom:10px">Chercher en ligne</div><div class="links">
+      <a class="btn" href="https://www.google.com/search?q=${qs}" target="_blank" rel="noopener">Google ${ic('ext')}</a>
+      <a class="btn" href="https://www.ratebeer.com/search?q=${qs}" target="_blank" rel="noopener">RateBeer ${ic('ext')}</a>
+      <a class="btn" href="https://www.beeradvocate.com/search/?q=${qs}" target="_blank" rel="noopener">BeerAdvocate ${ic('ext')}</a>
+      <a class="btn" href="https://untappd.com/search?q=${qs}" target="_blank" rel="noopener">Untappd ${ic('ext')}</a></div></div>
+  </div>`;
+  el.hidden=false;el.scrollTop=0;lockScroll();
+  const gal=$('#gal',el);if(gal&&ph.length>1){gal.addEventListener('scroll',()=>{const i=Math.round(gal.scrollLeft/gal.clientWidth);$$('[data-dot]',el).forEach((d,j)=>d.setAttribute('aria-current',i===j))},{passive:true})}
+}
+$('#detail').addEventListener('click',async e=>{
+  const b=S.beers.find(x=>x.id===CUR);if(!b)return;
+  const x=e.target.closest('[data-x]'),ph=e.target.closest('[data-photo]'),dot=e.target.closest('[data-dot]');
+  if(ph){openViewer(b.photos,+ph.dataset.photo);return}
+  if(dot){const g=$('#gal');g.scrollTo({left:g.clientWidth*+dot.dataset.dot,behavior:'smooth'});return}
+  if(!x)return;const k=x.dataset.x;
+  if(k==='close'){$('#detail').hidden=true;CUR=null;lockScroll()}
+  else if(k==='edit')openEditor(b);
+  else if(k==='del'){if(await ask({title:'Supprimer cette bière ?',text:`« ${b.name} » et ses photos seront définitivement supprimées.`,ok:'Supprimer',danger:true})){await dbDel(b.id);S.beers=S.beers.filter(y=>y.id!==b.id);$('#detail').hidden=true;CUR=null;lockScroll();toast('Bière supprimée');render()}}
+  else if(k==='copy'){const t=beerText(b);try{await navigator.clipboard.writeText(t);toast('Fiche copiée dans le presse-papiers')}catch(err){toast("La copie n'est pas autorisée ici.")}}
+});
+function beerText(b){const L=[b.name+(b.rating!=null?` — ${'★'.repeat(Math.floor(b.rating))}${b.rating%1?'½':''} (${fmtNum(b.rating)}/5)`:'')];
+  const add=(l,v)=>{if(v!==''&&v!=null)L.push(`${l} : ${v}`)};add('Brasserie',b.brewery);add('Style',b.style);add('Pays',countryName(b.country));add('Lieu',b.place);add('Date',fmtDate(b.date));add('Contenance',b.size);
+  add('Alcool',b.abv!=null?fmtNum(b.abv)+' % vol.':'');add('Amertume',b.ibu!=null?b.ibu+' IBU':'');add('Couleur',b.ebc!=null?b.ebc+' EBC':'');add('Extrait',b.blg!=null?fmtNum(b.blg)+' °BLG':'');add('Prix',b.price!=null?fmtNum(b.price,2)+' '+(b.currency||''):'');
+  if(b.notes)L.push('',b.notes);return L.join('\n')}
+
+/* ---------- full-screen viewer ---------- */
+let VW=null;
+function openViewer(photos,i){VW={photos,i};drawViewer();$('#viewer').hidden=false;lockScroll()}
+function drawViewer(){const{photos,i}=VW;$('#viewer').innerHTML=`<div class="vbar"><span class="num">${i+1} / ${photos.length}</span><button class="iconbtn" data-v="close" aria-label="Fermer">${ic('x')}</button></div><div class="vimg"><img src="${urlOf(photos[i])}" alt="Photo ${i+1}"></div><div class="vnav">${photos.length>1?`<button class="iconbtn" data-v="prev" aria-label="Photo précédente">${ic('back')}</button><button class="iconbtn" data-v="next" aria-label="Photo suivante">${ic('next')}</button>`:''}</div>`}
+function stepViewer(d){if(!VW)return;VW.i=(VW.i+d+VW.photos.length)%VW.photos.length;drawViewer()}
+$('#viewer').addEventListener('click',e=>{const v=e.target.closest('[data-v]');if(!v){if(e.target.classList.contains('vimg')){$('#viewer').hidden=true;VW=null;lockScroll()}return}
+  if(v.dataset.v==='close'){$('#viewer').hidden=true;VW=null;lockScroll()}else stepViewer(v.dataset.v==='next'?1:-1)});
+document.addEventListener('keydown',e=>{if(!$('#dlg').hidden)return;
+  if(!$('#viewer').hidden){if(e.key==='ArrowRight')stepViewer(1);else if(e.key==='ArrowLeft')stepViewer(-1);else if(e.key==='Escape'){$('#viewer').hidden=true;VW=null;lockScroll()}return}
+  if(e.key==='Escape'){if(!$('#editor').hidden)tryCloseEditor();else if(!$('#detail').hidden){$('#detail').hidden=true;CUR=null;lockScroll()}}});
+let tx0=null;$('#viewer').addEventListener('touchstart',e=>{tx0=e.touches[0].clientX},{passive:true});
+$('#viewer').addEventListener('touchend',e=>{if(tx0==null)return;const dx=e.changedTouches[0].clientX-tx0;if(Math.abs(dx)>50)stepViewer(dx<0?1:-1);tx0=null},{passive:true});
+
+/* ---------- editor ---------- */
+let ED=null;
+function distinct(key,defs=[]){const m=new Map();defs.forEach(d=>m.set(norm(d),d));S.beers.forEach(b=>{const v=b[key];if(v&&String(v).trim())m.set(norm(v).trim(),String(v).trim())});return[...m.values()].sort((a,b)=>a.localeCompare(b,'fr'))}
+const dl=(id,arr)=>`<datalist id="${id}">${arr.map(v=>`<option value="${esc(v)}"></option>`).join('')}</datalist>`;
+function openEditor(b,newPhotos=[]){
+  const isNew=!b;const v=b?{...b}:{name:'',rating:null,style:'',brewery:'',country:S.settings.country||'',place:'',date:today(),size:'',abv:null,ibu:null,ebc:null,blg:null,price:null,currency:S.settings.currency||'EUR',notes:''};
+  ED={id:b?.id||null,orig:b,photos:[...(b?.photos||[]),...newPhotos].slice(0,4),rating:v.rating,dirty:newPhotos.length>0};
+  const hid=new Set(S.settings.hidden);const show=k=>!hid.has(k);
+  const val=x=>x==null?'':esc(String(x).replace('.',','));
+  const el=$('#editor');
+  el.innerHTML=`<div class="sheet-bar"><div class="wrap"><button class="iconbtn" data-e="close" aria-label="Fermer">${ic('x')}</button><h2>${isNew?'Nouvelle bière':'Modifier'}</h2><button class="btn primary" data-e="save">${ic('check')} Enregistrer</button></div></div>
+  <form class="wrap sheet-body" id="edForm" novalidate>
+    <div><div class="eyebrow" style="margin-bottom:8px">Photos · 4 maximum</div><div class="photos" id="edPhotos"></div></div>
+    <div class="form">
+      <div class="f wide"><label for="e_name">Nom de la bière</label><input id="e_name" name="name" value="${esc(v.name)}" autocomplete="off" required placeholder="Ex. Saison Dupont"><span class="err" id="nameErr" hidden>Donne un nom à cette bière pour l'enregistrer.</span></div>
+      ${show('rating')?`<div class="f wide"><label for="e_rating">Note</label><div class="ratein"><span class="ratebox"><span class="stars" id="rateStars" style="--r:${(v.rating??0)/5*100}%"></span><input type="range" id="e_rating" min="0" max="5" step="0.5" value="${v.rating??0}" aria-label="Note sur 5"></span><span class="rateval" id="rateVal">${v.rating==null?'Non notée':fmtNum(v.rating)+' / 5'}</span><button type="button" class="btn ghost" data-e="unrate">Effacer la note</button></div></div>`:''}
+      ${show('style')?`<div class="f"><label for="e_style">Style</label><input id="e_style" name="style" list="dlStyle" value="${esc(v.style)}" autocomplete="off" placeholder="IPA, Stout, Triple…"></div>`:''}
+      ${show('brewery')?`<div class="f"><label for="e_brewery">Brasserie</label><input id="e_brewery" name="brewery" list="dlBrew" value="${esc(v.brewery)}" autocomplete="off"></div>`:''}
+      ${show('country')?`<div class="f"><label for="e_country">Pays</label><input id="e_country" name="country" list="dlCountry" value="${esc(countryName(v.country))}" autocomplete="off" placeholder="Choisir ou saisir"></div>`:''}
+      ${show('place')?`<div class="f"><label for="e_place">Lieu</label><input id="e_place" name="place" list="dlPlace" value="${esc(v.place)}" autocomplete="off" placeholder="Bar, cave, ville…"></div>`:''}
+      ${show('date')?`<div class="f"><label for="e_date">Date de dégustation</label><input id="e_date" name="date" type="date" value="${esc(v.date||'')}" max="${today()}"></div>`:''}
+      ${show('size')?`<div class="f"><label for="e_size">Contenance</label><input id="e_size" name="size" list="dlSize" value="${esc(v.size)}" autocomplete="off" placeholder="33 cl"></div>`:''}
+      ${show('abv')?`<div class="f"><label for="e_abv">Alcool</label><div class="unit"><input id="e_abv" name="abv" inputmode="decimal" value="${val(v.abv)}" placeholder="5,5"><span>% vol.</span></div></div>`:''}
+      ${show('ibu')?`<div class="f"><label for="e_ibu">Amertume</label><div class="unit"><input id="e_ibu" name="ibu" inputmode="numeric" value="${val(v.ibu)}" placeholder="35"><span>IBU</span></div></div>`:''}
+      ${show('blg')?`<div class="f"><label for="e_blg">Extrait</label><div class="unit"><input id="e_blg" name="blg" inputmode="decimal" value="${val(v.blg)}" placeholder="12"><span>°BLG</span></div></div>`:''}
+      ${show('price')?`<div class="f"><label for="e_price">Prix</label><div class="pair"><div class="unit"><input id="e_price" name="price" inputmode="decimal" value="${v.price==null?'':esc(Number(v.price).toFixed(2).replace('.',','))}" placeholder="4,50"></div><input id="e_cur" name="currency" list="dlCur" value="${esc(v.currency||'')}" aria-label="Devise" autocomplete="off"></div></div>`:''}
+      ${show('ebc')?`<div class="f wide"><label for="e_ebc">Couleur</label><div class="ebcrow"><div style="display:grid;gap:6px"><input type="range" id="e_ebcR" min="2" max="120" step="1" value="${v.ebc??20}" aria-label="Couleur EBC"><div class="ebcbar"></div></div><div class="unit" style="width:128px"><span class="swatch" id="ebcSw" style="margin-left:10px;background:${v.ebc!=null?ebcColor(v.ebc):'var(--surface-2)'}"></span><input id="e_ebc" name="ebc" inputmode="numeric" value="${val(v.ebc)}" placeholder="—"><span>EBC</span></div></div></div>`:''}
+      ${show('notes')?`<div class="f wide"><label for="e_notes">Notes de dégustation</label><textarea id="e_notes" name="notes" placeholder="Robe, nez, bouche, finale, accords…">${esc(v.notes)}</textarea></div>`:''}
+    </div>
+    ${hid.size?`<p class="muted" style="font-size:13px;margin:0">${hid.size} champ${hid.size>1?'s sont masqués':' est masqué'}. Tu peux les réafficher dans Réglages.</p>`:''}
+    ${dl('dlStyle',distinct('style',DEF_STYLES))}${dl('dlBrew',distinct('brewery'))}${dl('dlPlace',distinct('place'))}${dl('dlSize',distinct('size',DEF_SIZES))}${dl('dlCur',distinct('currency',DEF_CUR))}${dl('dlCountry',COUNTRIES.map(c=>c.name))}
+  </form>`;
+  el.hidden=false;el.scrollTop=0;lockScroll();drawEdPhotos();
+  const f=$('#edForm');f.addEventListener('input',()=>{ED.dirty=true});f.addEventListener('submit',e=>{e.preventDefault();saveEditor()});
+  const r=$('#e_rating');if(r)r.addEventListener('input',()=>{ED.rating=+r.value;$('#rateStars').style.setProperty('--r',(ED.rating/5*100)+'%');$('#rateVal').textContent=fmtNum(ED.rating)+' / 5'});
+  const er=$('#e_ebcR'),en=$('#e_ebc');if(er){er.addEventListener('input',()=>{en.value=er.value;$('#ebcSw').style.background=ebcColor(+er.value)});
+    en.addEventListener('input',()=>{const n=toNum(en.value);if(n!=null){er.value=n;$('#ebcSw').style.background=ebcColor(n)}else $('#ebcSw').style.background='var(--surface-2)'})}
+  if(isNew&&!newPhotos.length)setTimeout(()=>$('#e_name')?.focus(),50);
+}
+function drawEdPhotos(){const box=$('#edPhotos');if(!box)return;let h='';
+  ED.photos.forEach((p,i)=>{h+=`<div class="slot"><img src="${urlOf(p)}" alt="Photo ${i+1}">${i===0?'<span class="main">Principale</span>':''}<div class="tools"><button type="button" data-p="rot" data-i="${i}" aria-label="Pivoter la photo ${i+1}">${ic('rotate')}</button>${i>0?`<button type="button" data-p="main" data-i="${i}" aria-label="Mettre la photo ${i+1} en principale">${ic('star')}</button>`:''}<button type="button" data-p="del" data-i="${i}" aria-label="Retirer la photo ${i+1}">${ic('trash')}</button></div></div>`});
+  if(ED.photos.length<4){h+=`<button type="button" class="slot add" data-p="cam" aria-label="Prendre une photo">${ic('camera')}</button>`;if(ED.photos.length<3)h+=`<button type="button" class="slot add" data-p="pick" aria-label="Ajouter depuis la galerie">${ic('image')}</button>`}
+  box.innerHTML=h}
+function addPhotos(blobs){const room=4-ED.photos.length;if(blobs.length>room)toast('4 photos maximum par bière');ED.photos.push(...blobs.slice(0,room));ED.dirty=true;drawEdPhotos()}
+$('#editor').addEventListener('click',async e=>{if(!ED)return;
+  const p=e.target.closest('[data-p]');if(p){const k=p.dataset.p,i=+p.dataset.i;
+    if(k==='cam'||k==='pick'){pendingStart=null;(k==='cam'?$('#cam'):$('#pick')).click()}
+    else if(k==='del'){ED.photos.splice(i,1);ED.dirty=true;drawEdPhotos()}
+    else if(k==='main'){const[x]=ED.photos.splice(i,1);ED.photos.unshift(x);ED.dirty=true;drawEdPhotos()}
+    else if(k==='rot'){const nb=await processImage(ED.photos[i],90);if(nb){ED.photos[i]=nb;ED.dirty=true;drawEdPhotos()}}
+    return}
+  const b=e.target.closest('[data-e]');if(!b)return;
+  if(b.dataset.e==='close')tryCloseEditor();else if(b.dataset.e==='save')saveEditor();
+  else if(b.dataset.e==='unrate'){ED.rating=null;ED.dirty=true;$('#e_rating').value=0;$('#rateStars').style.setProperty('--r','0%');$('#rateVal').textContent='Non notée'}});
+async function tryCloseEditor(){if(ED?.dirty&&!(await ask({title:'Quitter sans enregistrer ?',text:'Les modifications de cette fiche seront perdues.',ok:'Quitter',cancel:'Continuer la saisie',danger:true})))return;
+  $('#editor').hidden=true;ED=null;lockScroll()}
+async function saveEditor(){
+  const g=id=>{const el=$('#'+id);return el?el.value.trim():undefined};
+  const name=g('e_name');if(!name){$('#nameErr').hidden=false;$('#e_name').focus();return}
+  const base=ED.orig?{...ED.orig}:{id:uid(),created:Date.now()};
+  const keep=(k,v)=>v===undefined?(ED.orig?ED.orig[k]:null):v;
+  let country=g('e_country');if(country!==undefined){const m=CBYNAME[norm(country)];country=country?(m?m.code:country):''}
+  const b={...base,name,
+    rating:$('#e_rating')?ED.rating:keep('rating',undefined),
+    style:keep('style',g('e_style')),brewery:keep('brewery',g('e_brewery')),country:keep('country',country),place:keep('place',g('e_place')),
+    date:keep('date',g('e_date')),size:keep('size',g('e_size')),
+    abv:$('#e_abv')?toNum(g('e_abv')):keep('abv'),ibu:$('#e_ibu')?toNum(g('e_ibu')):keep('ibu'),blg:$('#e_blg')?toNum(g('e_blg')):keep('blg'),
+    ebc:$('#e_ebc')?toNum(g('e_ebc')):keep('ebc'),price:$('#e_price')?toNum(g('e_price')):keep('price'),currency:keep('currency',g('e_cur')),
+    notes:keep('notes',$('#e_notes')?$('#e_notes').value.trim():undefined),photos:ED.photos,updated:Date.now()};
+  delete b.demo;
+  const before=unlockedSet(S.beers),wasFirst=!S.beers.some(x=>!x.demo);
+  try{await dbPut(b)}catch(err){toast("L'enregistrement a échoué. L'espace de stockage du navigateur est peut-être plein : baisse la qualité des photos dans Réglages.");return}
+  const i=S.beers.findIndex(x=>x.id===b.id);if(i>=0)S.beers[i]=b;else S.beers.push(b);
+  const isNew=!ED.orig;$('#editor').hidden=true;ED=null;
+  if(!isNew&&CUR===b.id)openDetail(b.id);lockScroll();render();
+  toast(isNew?'Bière ajoutée':'Bière mise à jour');
+  if(isNew&&wasFirst)toast("Tu viens d'ajouter ta première bière. Plus que 9 999 ;)","Félicitations !");
+  const after=unlockedSet(S.beers);ACH.filter(a=>after.has(a.id)&&!before.has(a.id)&&a.id!=='b1').slice(0,3).forEach(a=>toast(`${a.t} · +${a.pts} pts`,'Succès débloqué'));
+}
+
+/* ---------- statistics ---------- */
+function topN(key,n=5,mapName=v=>v){const m=new Map();S.beers.forEach(b=>{const v=b[key];if(v==null||String(v).trim()==='')return;const k=norm(v).trim();const e=m.get(k)||{label:mapName(String(v).trim()),code:v,n:0};e.n++;m.set(k,e)});return[...m.values()].sort((a,b)=>b.n-a.n||a.label.localeCompare(b.label,'fr')).slice(0,n)}
+function barsHTML(items,opt={}){if(!items.length)return`<p class="muted" style="margin:0">${opt.empty||'Pas encore de données.'}</p>`;const max=Math.max(...items.map(i=>i.n),1);
+  return `<div class="bars">${items.map(i=>`<div class="bar"><span class="lbl" title="${esc(i.label)}">${i.pre||''}${esc(i.label)}</span><span class="trk"><span class="fill" style="width:${i.n/max*100}%;${i.color?`background:${i.color}`:''}"></span></span><span class="v">${i.n}</span></div>`).join('')}</div>`}
+function ranges(key,edges,fmt){const out=edges.map((e,i)=>({label:fmt(e,edges[i+1]),n:0,lo:e,hi:edges[i+1]}));S.beers.forEach(b=>{const v=b[key];if(v==null)return;const r=out.find(o=>v>=o.lo&&(o.hi==null||v<o.hi));if(r)r.n++});return out}
+function renderStats(){
+  if(!S.beers.length){$('#main').innerHTML=`<div class="view"><div class="empty">${glassSVG(60)}<h2>Les statistiques arrivent avec ta première bière</h2><button class="btn primary" data-act="add">${ic('plus')} Ajouter une bière</button><p class="fact"><b>Le saviez-vous ?</b> ${esc(fact())}</p></div></div>`;return}
+  const c=counts(S.beers),rated=S.beers.filter(b=>b.rating!=null);const avg=rated.length?rated.reduce((s,b)=>s+b.rating,0)/rated.length:null;
+  const days=new Set(S.beers.map(b=>b.date).filter(Boolean));
+  const best=sorted(rated).sort((a,b)=>b.rating-a.rating)[0],worst=[...rated].sort((a,b)=>a.rating-b.rating)[0];
+  const abv=ranges('abv',[0,4,5,6,7,8,10,null],(a,b)=>b==null?`${a} % et +`:`${a} – ${b} %`);
+  const ibu=ranges('ibu',[0,20,40,60,80,null],(a,b)=>b==null?`${a} IBU et +`:`${a} – ${b} IBU`);
+  const blg=ranges('blg',[0,10,12,14,16,20,null],(a,b)=>b==null?`${a} °BLG et +`:`${a} – ${b} °BLG`);
+  const ebc=[['Blonde',0,12,8],['Dorée',12,20,16],['Ambrée',20,40,30],['Brune',40,70,55],['Noire',70,null,90]].map(([l,lo,hi,mid])=>({label:l,n:S.beers.filter(b=>b.ebc!=null&&b.ebc>=lo&&(hi==null||b.ebc<hi)).length,color:ebcColor(mid),pre:`<span class="swatch" style="background:${ebcColor(mid)}"></span>`}));
+  const rdist=[5,4.5,4,3.5,3,2.5,2,1.5,1,.5,0].map(r=>({label:fmtNum(r)+' ★',n:rated.filter(b=>b.rating===r).length})).filter(x=>x.n);
+  const hasAny=a=>a.some(x=>x.n);
+  if(!S.calMonth){const d=S.beers.map(b=>b.date).filter(Boolean).sort().pop();const base=d?new Date(d+'T00:00'):new Date();S.calMonth=new Date(base.getFullYear(),base.getMonth(),1)}
+  $('#main').innerHTML=`<div class="view">
+    <div class="kpis">${[[c.beers,'bières'],[c.breweries,'brasseries'],[c.styles,'styles'],[c.countries,'pays'],[c.places,'lieux'],[days.size,'jours actifs'],[avg==null?'—':fmtNum(avg,2),'note moyenne']].map(([n,l])=>`<div><b class="num">${n}</b><span>${l}</span></div>`).join('')}</div>
+    <div class="two">
+      <section class="panel"><div class="panel-head"><h2>Ton activité</h2><div class="calhead"><button class="iconbtn" data-cal="-1" aria-label="Mois précédent">${ic('back')}</button><h3 id="calT"></h3><button class="iconbtn" data-cal="1" aria-label="Mois suivant">${ic('next')}</button></div></div><div id="cal"></div><div id="calDay"></div></section>
+      <section class="panel"><div class="panel-head"><h2>Ta carte des bières</h2><span class="muted num">${c.countries} pays · ${c.conts.size} continent${c.conts.size>1?'s':''}</span></div>${mapSVG()}<div style="margin-top:14px">${barsHTML(topN('country',5,countryName).map(x=>({...x,pre:flag(x.code)?flag(x.code)+' ':''})))}</div></section>
+    </div>
+    <div class="two">
+      <section class="panel"><div class="panel-head"><h2>Styles préférés</h2><span class="eyebrow">Top 5</span></div>${barsHTML(topN('style'))}</section>
+      <section class="panel"><div class="panel-head"><h2>Brasseries</h2><span class="eyebrow">Top 5</span></div>${barsHTML(topN('brewery'))}</section>
+      <section class="panel"><div class="panel-head"><h2>Lieux</h2><span class="eyebrow">Top 5</span></div>${barsHTML(topN('place'))}</section>
+      <section class="panel"><div class="panel-head"><h2>Notes</h2><span class="muted num">${rated.length} notée${rated.length>1?'s':''}</span></div>${barsHTML(rdist,{empty:'Aucune bière notée.'})}
+        ${best?`<div style="display:grid;gap:8px;margin-top:16px"><div class="eyebrow">Meilleure</div>${rowHTML(best)}${worst&&worst.id!==best.id?`<div class="eyebrow">Moins appréciée</div>${rowHTML(worst)}`:''}</div>`:''}</section>
+      <section class="panel"><div class="panel-head"><h2>Alcool</h2><span class="eyebrow">% vol.</span></div>${hasAny(abv)?barsHTML(abv):barsHTML([],{empty:'Renseigne le taux d\'alcool pour voir la répartition.'})}</section>
+      <section class="panel"><div class="panel-head"><h2>Couleur</h2><span class="eyebrow">EBC</span></div>${hasAny(ebc)?barsHTML(ebc):barsHTML([],{empty:'Renseigne la couleur EBC pour voir la répartition.'})}</section>
+      <section class="panel"><div class="panel-head"><h2>Amertume</h2><span class="eyebrow">IBU</span></div>${hasAny(ibu)?barsHTML(ibu):barsHTML([],{empty:'Renseigne l\'IBU pour voir la répartition.'})}</section>
+      <section class="panel"><div class="panel-head"><h2>Extrait</h2><span class="eyebrow">°BLG</span></div>${hasAny(blg)?barsHTML(blg):barsHTML([],{empty:'Renseigne l\'extrait (°BLG) pour voir la répartition.'})}</section>
+    </div>
+    <p class="fact" style="text-align:center"><b>Le saviez-vous ?</b> ${esc(fact())}</p>
+  </div>`;
+  drawCal();
+  $$('[data-cal]').forEach(b=>b.onclick=()=>{S.calMonth=new Date(S.calMonth.getFullYear(),S.calMonth.getMonth()+ +b.dataset.cal,1);S.calDay=null;drawCal()});
+}
+function drawCal(){const m=S.calMonth,y=m.getFullYear(),mo=m.getMonth();$('#calT').textContent=m.toLocaleDateString('fr-FR',{month:'long',year:'numeric'});
+  const cnt={};S.beers.forEach(b=>{if(b.date)cnt[b.date]=(cnt[b.date]||0)+1});const max=Math.max(1,...Object.values(cnt));
+  const first=(new Date(y,mo,1).getDay()+6)%7,nd=new Date(y,mo+1,0).getDate(),t=today();let monthN=0;
+  let h=['L','M','M','J','V','S','D'].map(d=>`<span class="wd">${d}</span>`).join('')+'<span class="blank"></span>'.repeat(first);
+  for(let d=1;d<=nd;d++){const k=`${y}-${pad(mo+1)}-${pad(d)}`,n=cnt[k]||0;monthN+=n;const pct=n?Math.round(45+55*n/max):0;
+    h+=`<button class="${n?'has':''} ${k===t?'today':''} ${S.calDay===k?'sel':''}" data-day="${k}" ${n?`style="background:color-mix(in srgb,var(--accent) ${pct}%,var(--surface-2))"`:''} aria-label="${d} : ${n} bière${n>1?'s':''}">${d}</button>`}
+  $('#cal').innerHTML=`<div class="cal">${h}</div><p class="muted" style="margin:10px 0 0;font-size:13.5px">Ce mois-ci : <b class="num" style="color:var(--fg)">${monthN}</b> bière${monthN>1?'s':''}</p>`;
+  $$('#cal [data-day]').forEach(b=>b.onclick=()=>{S.calDay=S.calDay===b.dataset.day?null:b.dataset.day;drawCal()});
+  const list=S.calDay?S.beers.filter(b=>b.date===S.calDay):[];
+  $('#calDay').innerHTML=S.calDay?`<div class="daylist"><div class="eyebrow">${esc(fmtDate(S.calDay))}</div>${list.length?list.map(rowHTML).join(''):'<p class="muted" style="margin:0">Aucune bière ce jour-là.</p>'}</div>`:''}
+function mapSVG(){const cnt={};S.beers.forEach(b=>{if(CBY[b.country])cnt[b.country]=(cnt[b.country]||0)+1});
+  let g='';for(let x=-150;x<=180;x+=30)g+=`<line x1="${x}" y1="-80" x2="${x}" y2="62" stroke="var(--line)" stroke-width=".3"/>`;for(let y=-60;y<=60;y+=30)g+=`<line x1="-180" y1="${-y}" x2="180" y2="${-y}" stroke="var(--line)" stroke-width="${y===0?.6:.3}"/>`;
+  const all=COUNTRIES.filter(c=>c.cont!=='AQ').map(c=>`<circle cx="${c.lng}" cy="${-c.lat}" r="1.5" fill="var(--muted)" opacity=".35"/>`).join('');
+  const hit=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).map(([k,n])=>{const c=CBY[k];return`<circle cx="${c.lng}" cy="${-c.lat}" r="${(2.6+1.6*Math.sqrt(n)).toFixed(1)}" fill="var(--accent)" fill-opacity=".85" stroke="var(--surface)" stroke-width=".6"><title>${esc(c.name)} : ${n} bière${n>1?'s':''}</title></circle>`}).join('');
+  return `<div class="mapwrap"><svg viewBox="-180 -80 360 142" role="img" aria-label="Carte des pays de ta collection">${g}${all}${hit}</svg></div>`}
+
+/* ---------- achievements view ---------- */
+function renderAch(){const c=counts(S.beers),on=unlockedSet(S.beers);const total=ACH.reduce((s,a)=>s+a.pts,0),got=ACH.filter(a=>on.has(a.id)).reduce((s,a)=>s+a.pts,0);
+  const groups=[...new Set(ACH.map(a=>a.g))];
+  $('#main').innerHTML=`<div class="view">
+    <section class="panel achsum"><div class="eyebrow">Tes points</div><div><span class="big num">${got}</span> <span class="muted num">/ ${total} pts</span></div><div class="prog"><i style="width:${got/total*100}%"></i></div><p class="muted" style="margin:0">${on.size} succès débloqués sur ${ACH.length}${S.beers.some(b=>b.demo)?' · les bières d\'exemple comptent tant que tu ne les effaces pas':''}</p></section>
+    ${groups.map(g=>`<section><h2 style="font-size:18px;margin-bottom:10px">${g}</h2><div class="achs">${ACH.filter(a=>a.g===g).map(a=>{const v=Math.min(a.val(c),a.goal),ok=on.has(a.id);
+      return `<div class="ach ${ok?'on':''}">${medalSVG(ok)}<div style="min-width:0"><h3>${esc(a.t)}</h3><p>${ok&&a.quip?`<span class="quip">${esc(a.quip)}</span>`:esc(a.d)}</p>${ok?'':`<div class="prog"><i style="width:${v/a.goal*100}%"></i></div><p class="num" style="margin:4px 0 0">${a.unit==='j'?`${v} / ${a.goal} jours`:`${v} / ${a.goal}`}</p>`}</div><span class="pts">${a.pts} pts</span></div>`}).join('')}</div></section>`).join('')}
+  </div>`}
+
+/* ---------- settings ---------- */
+async function saveSettings(){try{await metaSet('settings',S.settings)}catch(e){}}
+async function storageInfo(){try{const e=await navigator.storage.estimate();return e}catch(e){return null}}
+function renderSettings(){const st=S.settings,hid=new Set(st.hidden);const nPh=S.beers.reduce((s,b)=>s+(b.photos?.length||0),0);
+  $('#main').innerHTML=`<div class="view">
+    <section class="panel set"><h2>Saisie</h2>
+      <div class="setrow"><div><b>Pays par défaut</b><p>Proposé pour chaque nouvelle bière.</p></div><select class="sel" id="s_country"><option value="">Aucun</option>${COUNTRIES.filter(c=>c.cont!=='AQ').map(c=>`<option value="${c.code}" ${st.country===c.code?'selected':''}>${esc(c.name)}</option>`).join('')}</select></div>
+      <div class="setrow"><div><b>Devise par défaut</b></div><select class="sel" id="s_cur">${distinct('currency',DEF_CUR).map(c=>`<option ${st.currency===c?'selected':''}>${esc(c)}</option>`).join('')}</select></div>
+      <div class="setrow"><div><b>Qualité des photos</b><p>Une qualité plus légère permet de garder plus de photos sur l'appareil.</p></div><div class="qual">${Object.entries(QUAL).map(([k,q])=>`<label><input type="radio" name="s_q" value="${k}" ${st.quality===k?'checked':''}> ${q.label} <span class="muted">· ${q.hint}</span></label>`).join('')}</div></div>
+    </section>
+    <section class="panel set"><div><h2>Champs affichés</h2><p class="muted" style="margin:4px 0 0">Décoche les champs que tu n'utilises pas : ils disparaissent de la fiche et du formulaire. Les données déjà saisies sont conservées.</p></div>
+      <div class="checks">${FIELDS.map(f=>`<label><input type="checkbox" data-field="${f.k}" ${hid.has(f.k)?'':'checked'}> ${f.label}</label>`).join('')}</div></section>
+    <section class="panel set"><div><h2>Sauvegarde</h2><p class="muted" style="margin:4px 0 0">Ta collection est enregistrée uniquement dans ce navigateur, sur cet appareil. Exporte-la régulièrement : le fichier contient toutes les fiches et les photos, et permet de tout restaurer ici ou sur un autre appareil.</p></div>
+      <div class="setrow"><div><b>Dernière sauvegarde</b><p class="num">${S.lastBackup?new Date(S.lastBackup).toLocaleString('fr-FR',{dateStyle:'long',timeStyle:'short'}):'Jamais'}</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" id="s_export">${ic('download')} Exporter (.json)</button><button class="btn" id="s_import">${ic('upload')} Restaurer</button></div></div>
+      <div class="setrow"><div><b>Tableur</b><p>Liste des bières sans les photos, à ouvrir dans Excel ou Google Sheets.</p></div><div><button class="btn" id="s_csv">${ic('download')} Exporter (.csv)</button></div></div>
+      <div class="setrow"><div><b>Espace utilisé</b><p id="s_space">${S.beers.length} bières · ${nPh} photos</p></div><div></div></div>
+    </section>
+    <section class="panel set"><h2>Données</h2>
+      ${S.beers.some(b=>b.demo)?`<div class="setrow"><div><b>Bières d'exemple</b><p>Retire les fiches de démonstration.</p></div><div><button class="btn" data-act="cleardemo">Effacer les exemples</button></div></div>`:''}
+      <div class="setrow"><div><b>Tout effacer</b><p>Supprime toute la collection de ce navigateur. Pense à exporter avant.</p></div><div><button class="btn danger" id="s_wipe">${ic('trash')} Tout effacer</button></div></div>
+      ${store.db?'':'<p class="err" style="margin:0">Le stockage du navigateur n\'est pas disponible ici : tes bières seront perdues à la fermeture de la page. Exporte avant de partir.</p>'}
+    </section>
+    <p class="muted" style="text-align:center;font-size:12.5px;margin:0">Carnet Houblon · version web 1.0 · fonctionne hors ligne, sans compte</p>
+  </div>`;
+  $('#s_country').onchange=e=>{st.country=e.target.value;saveSettings()};
+  $('#s_cur').onchange=e=>{st.currency=e.target.value;saveSettings()};
+  $$('[name=s_q]').forEach(r=>r.onchange=()=>{st.quality=r.value;saveSettings();toast('Qualité appliquée aux prochaines photos')});
+  $$('[data-field]').forEach(cb=>cb.onchange=()=>{const s=new Set(st.hidden);cb.checked?s.delete(cb.dataset.field):s.add(cb.dataset.field);st.hidden=[...s];saveSettings()});
+  $('#s_export').onclick=exportJSON;$('#s_csv').onclick=exportCSV;$('#s_import').onclick=()=>$('#importFile').click();
+  $('#s_wipe').onclick=async()=>{if(await ask({title:'Effacer toute la collection ?',text:`${S.beers.length} bières et leurs photos seront supprimées de ce navigateur. Cette action est définitive.`,ok:'Tout effacer',danger:true})){await dbClear();S.beers=[];toast('Collection effacée');render()}};
+  storageInfo().then(e=>{if(e&&e.usage!=null&&$('#s_space'))$('#s_space').textContent=`${S.beers.length} bières · ${nPh} photos · ${(e.usage/1048576).toLocaleString('fr-FR',{maximumFractionDigits:1})} Mo utilisés`});
+}
+
+/* ---------- export / import ---------- */
+let dlP=null;const getDL=()=>{if(!window.claude?.use)return Promise.resolve(null);if(!dlP)dlP=window.claude.use('downloads').catch(()=>null);return dlP};
+const blobToDataURL=b=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(b)});
+function dataURLToBlob(u){const[h,d]=u.split(',');const mime=(h.match(/data:([^;]+)/)||[])[1]||'image/jpeg';const bin=atob(d);const a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return new Blob([a],{type:mime})}
+async function offer(filename,data){const dl=await getDL();if(!dl){toast("Le téléchargement n'est pas disponible dans cet affichage. Ouvre la page dans ton navigateur pour exporter.");return false}
+  try{await dl.save({filename,data});return true}catch(e){if(e?.code==='declined')return false;if(e?.code==='host_unavailable')toast("Cette appli ne peut pas enregistrer de fichiers. Ouvre la page dans un navigateur ou sur un ordinateur.");else toast('Export impossible : '+(e?.message||e?.code||'erreur inconnue'));return false}}
+async function exportJSON(){if(!S.beers.length){toast('Rien à sauvegarder pour le moment');return}
+  const beers=await Promise.all(S.beers.map(async b=>({...b,photos:await Promise.all((b.photos||[]).map(blobToDataURL))})));
+  const json=JSON.stringify({app:'carnet-houblon',format:1,exported:new Date().toISOString(),settings:S.settings,beers});
+  if(await offer(`carnet-houblon-${today()}.json`,new Blob([json]))){S.lastBackup=Date.now();await metaSet('lastBackup',S.lastBackup).catch(()=>{});toast('Sauvegarde exportée');if(route()==='reglages')renderSettings()}}
+async function exportCSV(){if(!S.beers.length){toast('Rien à exporter pour le moment');return}
+  const cols=[['name','Nom'],['brewery','Brasserie'],['style','Style'],['country','Pays'],['place','Lieu'],['date','Date'],['rating','Note'],['size','Contenance'],['abv','Alcool %'],['ibu','IBU'],['ebc','EBC'],['blg','°BLG'],['price','Prix'],['currency','Devise'],['notes','Notes']];
+  const cell=v=>{v=v==null?'':String(v);return /[";\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+  const rows=[cols.map(c=>c[1]).join(';'),...sorted(S.beers).map(b=>cols.map(([k])=>cell(k==='country'?countryName(b[k]):(typeof b[k]==='number'?String(b[k]).replace('.',','):b[k]))).join(';'))];
+  if(await offer(`carnet-houblon-${today()}.csv`,'﻿'+rows.join('\r\n')))toast('Tableur exporté')}
+$('#importFile').addEventListener('change',async e=>{const files=[...e.target.files];e.target.value='';if(!files.length)return;
+  const sets=[];
+  for(const f of files){let data;try{data=JSON.parse(await f.text())}catch(err){toast(`« ${f.name} » n'est pas une sauvegarde lisible.`);return}
+    if(!data||data.app!=='carnet-houblon'||!Array.isArray(data.beers)){toast(`« ${f.name} » n'est pas une sauvegarde de Carnet Houblon.`);return}
+    sets.push(data)}
+  sets.sort((a,b)=>(a.part||1)-(b.part||1));
+  const merge=sets.every(d=>(d.part||1)>1);
+  const n=sets.reduce((s,d)=>s+d.beers.length,0);
+  const parts=sets[0].parts>1?` (partie${sets.length>1?'s':''} ${sets.map(d=>d.part).join(', ')} sur ${sets[0].parts})`:'';
+  const missing=sets[0].parts>1&&!merge?sets[0].parts-sets.length:0;
+  const text=merge?`${n} bières${parts} seront ajoutées à ta collection actuelle (${S.beers.length} bières).`
+    :`${n} bières${parts}. Ta collection actuelle (${S.beers.length} bières) sera remplacée.${missing>0?' Charge ensuite les autres parties de la même façon.':''}`;
+  const ok=await ask({title:merge?'Ajouter cette sauvegarde ?':'Restaurer cette sauvegarde ?',text,ok:merge?'Ajouter':'Restaurer',danger:!merge&&S.beers.length>0});if(!ok)return;
+  toast('Restauration en cours…');
+  try{const beers=sets.flatMap(d=>d.beers).filter(b=>b&&b.id&&b.name).map(b=>({...b,photos:(b.photos||[]).filter(p=>typeof p==='string'&&p.startsWith('data:image/')).map(dataURLToBlob)}));
+    if(!merge)await dbClear();for(const b of beers)await dbPut(b);
+    if(merge){const m=new Map(S.beers.map(b=>[b.id,b]));beers.forEach(b=>m.set(b.id,b));S.beers=[...m.values()]}else S.beers=beers;
+    const st=sets.find(d=>d.settings&&typeof d.settings==='object');if(st){S.settings={...S.settings,...st.settings};await saveSettings()}
+    toast(merge?`${beers.length} bières ajoutées · ${S.beers.length} au total`:`${beers.length} bières restaurées`);render()}catch(err){toast("La restauration a échoué. Le fichier est peut-être abîmé, ou l'espace du navigateur est plein.")}});
+
+/* ---------- examples (first launch only) ---------- */
+function demoBeers(){const d=n=>{const x=new Date();x.setDate(x.getDate()-n);return isoDay(x)};const t=Date.now();
+  return [
+  {name:'Orval',brewery:'Abbaye d\'Orval',style:'Trappiste',country:'BE',place:'Delirium Café, Bruxelles',date:d(3),size:'33 cl',abv:6.2,ibu:36,ebc:20,blg:13.5,price:4.5,currency:'EUR',rating:4.5,notes:'Robe orangée, mousse généreuse. Nez de levure Brett, houblon herbacé. Sèche et amère en finale.'},
+  {name:'Pilsner Urquell',brewery:'Plzeňský Prazdroj',style:'Pils',country:'CZ',place:'Prague',date:d(18),size:'Pression 50 cl',abv:4.4,ibu:40,ebc:8,blg:11.8,price:2.9,currency:'EUR',rating:4,notes:'Très fraîche à la pression, maltée et florale.'},
+  {name:'Guinness Draught',brewery:'Guinness',style:'Stout',country:'IE',place:'Dublin',date:d(40),size:'Pression 50 cl',abv:4.2,ibu:45,ebc:90,blg:9.6,price:6.5,currency:'EUR',rating:3.5,notes:'Crémeuse, café et cacao, très légère en bouche.'},
+  {name:'Sierra Nevada Pale Ale',brewery:'Sierra Nevada',style:'Pale Ale',country:'US',place:'La Fine Mousse, Paris',date:d(65),size:'35,5 cl',abv:5.6,ibu:38,ebc:20,price:5.5,currency:'EUR',rating:4,notes:'Pamplemousse et pin, belle amertume.'},
+  {name:'Westmalle Tripel',brewery:'Abbaye de Westmalle',style:'Triple',country:'BE',place:'Cave à bières, Lille',date:d(65),size:'33 cl',abv:9.5,ibu:39,ebc:13,blg:20,price:3.9,currency:'EUR',rating:5,notes:'Dorée, épicée, fruitée. Alcool très bien intégré.'},
+  {name:'Kronenbourg 1664',brewery:'Kronenbourg',style:'Lager',country:'FR',place:'Supermarché',date:d(110),size:'25 cl',abv:5.5,ebc:9,price:1.2,currency:'EUR',rating:2,notes:''},
+  {name:'Hitachino Nest White Ale',brewery:'Kiuchi Brewery',style:'Blanche (Witbier)',country:'JP',place:'Tokyo',date:d(150),size:'33 cl',abv:5.5,ibu:13,ebc:8,price:600,currency:'JPY',rating:4,notes:'Coriandre, orange, muscade. Très rafraîchissante.'},
+  {name:'Chimay Bleue',brewery:'Abbaye de Scourmont',style:'Trappiste',country:'BE',place:'Delirium Café, Bruxelles',date:d(3),size:'33 cl',abv:9,ibu:35,ebc:70,price:5,currency:'EUR',rating:4.5,notes:'Brune, fruits secs, caramel, poivre.'}
+  ].map((b,i)=>({...b,id:'demo-'+i,demo:true,photos:[],created:t-i*1000}))}
+
+/* ---------- boot ---------- */
+(async function boot(){
+  await openDB();
+  try{const s=await metaGet('settings');if(s)S.settings={...S.settings,...s}}catch(e){}
+  try{S.lastBackup=await metaGet('lastBackup')||null}catch(e){}
+  try{S.beers=(await dbAll())||[]}catch(e){S.beers=[]}
+  let seeded=null;try{seeded=await metaGet('seeded')}catch(e){}
+  if(!seeded&&!S.beers.length){const demo=demoBeers();for(const b of demo){try{await dbPut(b)}catch(e){}}S.beers=demo;try{await metaSet('seeded',true)}catch(e){}}
+  try{navigator.storage?.persist?.()}catch(e){}
+  render();
+})();
+</script>
+
+</body></html>
