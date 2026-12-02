@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Beer Map</title>
+<title>Beers-Map</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Instrument+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
@@ -173,6 +173,7 @@ select.sel{background:var(--surface);border:1px solid var(--line);border-radius:
 .f textarea{min-height:110px;resize:vertical}
 .unit{display:flex;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding-right:12px}
 .unit input{border:0;background:none}
+.geo{display:flex;gap:8px;flex-wrap:wrap}.geo input{flex:1 1 180px;min-width:0}.hint{font-size:12.5px;color:var(--muted)}.hint.err{color:var(--danger)}
 .unit span{font:500 12.5px var(--mono);color:var(--muted);white-space:nowrap}
 .pair{display:grid;grid-template-columns:1fr 92px;gap:8px}
 .ratein{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
@@ -264,12 +265,12 @@ select.sel{background:var(--surface);border:1px solid var(--line);border-radius:
 
 <header class="top">
   <div class="wrap top-in">
-    <h1 class="brand">Beers<span>Map</span></h1>
+    <h1 class="brand">Beers-<span>Map</span></h1>
     <label class="search" id="searchBox"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" placeholder="Nom, brasserie, style, pays, lieu, notes…" aria-label="Rechercher dans la collection"></label>
   </div>
 </header>
 
-<main class="wrap" id="main"><div class="view"><div class="empty"><p class="muted">Ouverture du carnet…</p></div></div></main>
+<main class="wrap" id="main"><div class="view"><div class="empty"><p class="muted">Ouverture de Beers-Map…</p></div></div></main>
 
 <nav class="tabs" aria-label="Sections"><div class="tabs-in" id="tabs"></div></nav>
 <button class="fab" id="fab" aria-label="Ajouter une bière" aria-expanded="false"></button>
@@ -396,7 +397,7 @@ function counts(beers){
     places:uniq(beers.map(b=>b.place)).size,conts,ageDays,best:beers.some(b=>b.rating===5),worst:beers.some(b=>b.rating!=null&&b.rating<=.5)};
 }
 const ACH=(()=>{const a=[];
-  a.push({id:'installed',g:'Spécial',t:'Première récompense',d:'Ouvrir le carnet',pts:5,goal:1,val:()=>1,quip:"Tu mérites bien une récompense pour être là :)"});
+  a.push({id:'installed',g:'Spécial',t:'Première récompense',d:'Ouvrir Beers-Map',pts:5,goal:1,val:()=>1,quip:"Tu mérites bien une récompense pour être là :)"});
   [[1,10,'Première bière',"Plus que 9 999 ;)"],[10,20],[50,40],[100,60,null,"C'est officiel : tu es le meilleur collectionneur du quartier :)"],[200,80],[500,150,null,"Retourne-toi, quelqu'un vient d'en rester bouche bée :)"],[1000,300,null,"Soyons honnêtes : tu es génial :)"]].forEach(([n,p,t,q])=>a.push({id:'b'+n,g:'Collection',t:t||`${n.toLocaleString('fr-FR')} bières`,d:`${n.toLocaleString('fr-FR')} bière${n>1?'s':''} dans la collection`,pts:p,goal:n,val:c=>c.beers,quip:q}));
   [[10,20],[20,30],[50,60],[100,100],[150,150]].forEach(([n,p])=>a.push({id:'br'+n,g:'Brasseries',t:`${n} brasseries`,d:`${n} brasseries différentes`,pts:p,goal:n,val:c=>c.breweries}));
   [[5,10],[10,20],[20,30],[30,45],[40,60],[50,80],[75,120]].forEach(([n,p])=>a.push({id:'st'+n,g:'Styles',t:`${n} styles`,d:`${n} styles différents`,pts:p,goal:n,val:c=>c.styles}));
@@ -471,10 +472,26 @@ document.addEventListener('click',e=>{if(!e.target.closest('#fabmenu,#fab'))togg
 let pendingStart=null;
 $('#fabmenu').onclick=e=>{const b=e.target.closest('[data-start]');if(!b)return;toggleFab(false);const m=b.dataset.start;
   if(m==='text')openEditor(null);else{pendingStart='new';(m==='cam'?$('#cam'):$('#pick')).click()}};
+/* ---------- GPS : lecture EXIF des photos et saisie manuelle ---------- */
+async function readGPS(file){try{
+  const buf=await file.slice(0,393216).arrayBuffer(),v=new DataView(buf);if(v.getUint16(0)!==0xFFD8)return null;
+  let o=2;while(o+4<v.byteLength){const m=v.getUint16(o);if(m===0xFFDA||m<0xFF00)break;const len=v.getUint16(o+2);
+    if(m===0xFFE1&&v.getUint32(o+4)===0x45786966){const t=o+10,le=v.getUint16(t)===0x4949,u16=x=>v.getUint16(t+x,le),u32=x=>v.getUint32(t+x,le);
+      const ifd=(off)=>{const n=u16(off),r={};for(let i=0;i<n;i++){const e=off+2+i*12;r[u16(e)]={type:u16(e+2),count:u32(e+4),at:e+8}}return r};
+      const i0=ifd(u32(4));if(!i0[0x8825])return null;const g=ifd(u32(i0[0x8825].at));
+      const str=e=>e?String.fromCharCode(v.getUint8(e.at)):'';
+      const dms=e=>{if(!e||e.count!==3)return null;const a=t+u32(e.at);const r=k=>{const d=v.getUint32(a+k*8+4,le);return d?v.getUint32(a+k*8,le)/d:0};return r(0)+r(1)/60+r(2)/3600};
+      let la=dms(g[2]),lo=dms(g[4]);if(la==null||lo==null||(la===0&&lo===0))return null;
+      if(str(g[1])==='S')la=-la;if(str(g[3])==='W')lo=-lo;return validGeo(la,lo)}
+    o+=2+len}}catch(e){}return null}
+function validGeo(la,lo){la=+la;lo=+lo;return isFinite(la)&&isFinite(lo)&&Math.abs(la)<=90&&Math.abs(lo)<=180?{lat:+la.toFixed(6),lng:+lo.toFixed(6)}:null}
+function parseGeo(t){const m=String(t||'').trim().match(/^(-?\d+(?:[.,]\d+)?)\s*[,;\s]\s*(-?\d+(?:[.,]\d+)?)$/);return m?validGeo(m[1].replace(',','.'),m[2].replace(',','.')):null}
+const geoText=b=>b&&b.lat!=null&&b.lng!=null?`${(+b.lat).toFixed(5)}, ${(+b.lng).toFixed(5)}`:'';
+const osmUrl=(la,lo)=>`https://www.openstreetmap.org/?mlat=${la}&mlon=${lo}#map=14/${la}/${lo}`;
 async function onFiles(files){files=[...files].filter(f=>f.type.startsWith('image/')||/\.(jpe?g|png|webp|heic|gif)$/i.test(f.name));if(!files.length)return;
-  const blobs=[];for(const f of files){const b=await processImage(f);if(b)blobs.push(b);else toast("Impossible de lire cette image. Essaie un fichier JPEG ou PNG.")}
+  const blobs=[];let gps=null;for(const f of files){if(!gps)gps=await readGPS(f);const b=await processImage(f);if(b)blobs.push(b);else toast("Impossible de lire cette image. Essaie un fichier JPEG ou PNG.")}
   if(!blobs.length)return;
-  if(pendingStart==='new'){pendingStart=null;openEditor(null,blobs)}else if(ED){addPhotos(blobs)}}
+  if(pendingStart==='new'){pendingStart=null;openEditor(null,blobs,gps)}else if(ED){addPhotos(blobs,gps)}}
 ['#pick','#cam'].forEach(s=>$(s).addEventListener('change',e=>{const f=e.target.files;onFiles(f).finally(()=>{e.target.value=''})}));
 
 /* ---------- images ---------- */
@@ -495,7 +512,7 @@ function closeSheets(){$('#detail').hidden=true;$('#editor').hidden=true;$('#vie
 function openDetail(id){const b=S.beers.find(x=>x.id===id);if(!b)return;CUR=id;const el=$('#detail');
   const ph=b.photos||[];const hid=new Set(S.settings.hidden);
   const fact=(k,label,val)=>val!==''&&val!=null&&!hid.has(k)?`<div><dt>${label}</dt><dd>${val}</dd></div>`:'';
-  const facts=[fact('style','Style',esc(b.style)),fact('brewery','Brasserie',esc(b.brewery)),fact('country','Pays',b.country?`${flag(b.country)} ${esc(countryName(b.country))}`:''),fact('place','Lieu',esc(b.place)),fact('date','Date',esc(fmtDate(b.date))),fact('size','Contenance',esc(b.size)),
+  const facts=[fact('style','Style',esc(b.style)),fact('brewery','Brasserie',esc(b.brewery)),fact('country','Pays',b.country?`${flag(b.country)} ${esc(countryName(b.country))}`:''),fact('place','Lieu',esc(b.place)),fact('date','Date',esc(fmtDate(b.date))),(b.lat!=null&&b.lng!=null?`<div><dt>Position GPS</dt><dd><a href="${osmUrl(b.lat,b.lng)}" target="_blank" rel="noopener" class="num" style="color:var(--accent)">${esc(geoText(b))}</a></dd></div>`:''),fact('size','Contenance',esc(b.size)),
     fact('abv','Alcool',b.abv!=null?`<span class="num">${fmtNum(b.abv)} % vol.</span>`:''),fact('ibu','Amertume',b.ibu!=null?`<span class="num">${fmtNum(b.ibu,0)} IBU</span>`:''),
     fact('ebc','Couleur',b.ebc!=null?`<span class="swatch" style="background:${ebcColor(b.ebc)}"></span><span class="num">${fmtNum(b.ebc,0)} EBC · ${fmtNum(b.ebc*0.508,0)} SRM</span>`:''),
     fact('blg','Extrait',b.blg!=null?`<span class="num">${fmtNum(b.blg)} °BLG</span>`:''),fact('price','Prix',b.price!=null?`<span class="num">${Number(b.price).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})} ${esc(b.currency||'')}</span>`:'')].join('');
@@ -551,9 +568,9 @@ $('#viewer').addEventListener('touchend',e=>{if(tx0==null)return;const dx=e.chan
 let ED=null;
 function distinct(key,defs=[]){const m=new Map();defs.forEach(d=>m.set(norm(d),d));S.beers.forEach(b=>{const v=b[key];if(v&&String(v).trim())m.set(norm(v).trim(),String(v).trim())});return[...m.values()].sort((a,b)=>a.localeCompare(b,'fr'))}
 const dl=(id,arr)=>`<datalist id="${id}">${arr.map(v=>`<option value="${esc(v)}"></option>`).join('')}</datalist>`;
-function openEditor(b,newPhotos=[]){
+function openEditor(b,newPhotos=[],gps=null){
   const isNew=!b;const v=b?{...b}:{name:'',rating:null,style:'',brewery:'',country:S.settings.country||'',place:'',date:today(),size:'',abv:null,ibu:null,ebc:null,blg:null,price:null,currency:S.settings.currency||'EUR',notes:''};
-  ED={id:b?.id||null,orig:b,photos:[...(b?.photos||[]),...newPhotos].slice(0,4),rating:v.rating,dirty:newPhotos.length>0};
+  ED={id:b?.id||null,orig:b,photos:[...(b?.photos||[]),...newPhotos].slice(0,4),rating:v.rating,dirty:newPhotos.length>0,photoGps:gps};
   const hid=new Set(S.settings.hidden);const show=k=>!hid.has(k);
   const val=x=>x==null?'':esc(String(x).replace('.',','));
   const el=$('#editor');
@@ -567,6 +584,7 @@ function openEditor(b,newPhotos=[]){
       ${show('brewery')?`<div class="f"><label for="e_brewery">Brasserie</label><input id="e_brewery" name="brewery" list="dlBrew" value="${esc(v.brewery)}" autocomplete="off"></div>`:''}
       ${show('country')?`<div class="f"><label for="e_country">Pays</label><input id="e_country" name="country" list="dlCountry" value="${esc(countryName(v.country))}" autocomplete="off" placeholder="Choisir ou saisir"></div>`:''}
       ${show('place')?`<div class="f"><label for="e_place">Lieu</label><input id="e_place" name="place" list="dlPlace" value="${esc(v.place)}" autocomplete="off" placeholder="Bar, cave, ville…"></div>`:''}
+      <div class="f wide"><label for="e_geo">Position GPS (latitude, longitude)</label><div class="geo"><input id="e_geo" name="geo" inputmode="text" value="${esc(geoText(v))}" autocomplete="off" placeholder="48.85661, 2.35222"><a class="btn" id="geoLink" target="_blank" rel="noopener" hidden>Voir sur la carte ${ic('ext')}</a><button type="button" class="btn" id="geoPhoto" data-e="geophoto" hidden>${ic('camera')} Utiliser le GPS de la photo</button><button type="button" class="btn ghost" data-e="geoclear">Effacer</button></div><span class="hint" id="geoHint"></span></div>
       ${show('date')?`<div class="f"><label for="e_date">Date de dégustation</label><input id="e_date" name="date" type="date" value="${esc(v.date||'')}" max="${today()}"></div>`:''}
       ${show('size')?`<div class="f"><label for="e_size">Contenance</label><input id="e_size" name="size" list="dlSize" value="${esc(v.size)}" autocomplete="off" placeholder="33 cl"></div>`:''}
       ${show('abv')?`<div class="f"><label for="e_abv">Alcool</label><div class="unit"><input id="e_abv" name="abv" inputmode="decimal" value="${val(v.abv)}" placeholder="5,5"><span>% vol.</span></div></div>`:''}
@@ -584,13 +602,24 @@ function openEditor(b,newPhotos=[]){
   const r=$('#e_rating');if(r)r.addEventListener('input',()=>{ED.rating=+r.value;$('#rateStars').style.setProperty('--r',(ED.rating/5*100)+'%');$('#rateVal').textContent=fmtNum(ED.rating)+' / 5'});
   const er=$('#e_ebcR'),en=$('#e_ebc');if(er){er.addEventListener('input',()=>{en.value=er.value;$('#ebcSw').style.background=ebcColor(+er.value)});
     en.addEventListener('input',()=>{const n=toNum(en.value);if(n!=null){er.value=n;$('#ebcSw').style.background=ebcColor(n)}else $('#ebcSw').style.background='var(--surface-2)'})}
+  const geo=$('#e_geo');geo.addEventListener('input',updGeo);updGeo();
+  if(gps)applyPhotoGps(gps,true);
   if(isNew&&!newPhotos.length)setTimeout(()=>$('#e_name')?.focus(),50);
 }
+function updGeo(){const t=$('#e_geo').value.trim(),g=parseGeo(t),l=$('#geoLink'),h=$('#geoHint');
+  l.hidden=!g;if(g)l.href=osmUrl(g.lat,g.lng);
+  $('#geoPhoto').hidden=!(ED.photoGps&&(!g||g.lat!==ED.photoGps.lat||g.lng!==ED.photoGps.lng));
+  h.className='hint'+(t&&!g?' err':'');h.textContent=t&&!g?'Format attendu : 48.85661, 2.35222 (colle les coordonnées depuis Google Maps ou OpenStreetMap).':(g?'':'Lue automatiquement dans les photos si elles contiennent un GPS. Tu peux aussi coller les coordonnées d\'un lieu.')}
+function applyPhotoGps(g,auto){ED.photoGps=g;const inp=$('#e_geo');
+  if(auto&&inp.value.trim()===''){inp.value=geoText(g);ED.dirty=true;toast('Position GPS lue dans la photo')}
+  else if(auto&&parseGeo(inp.value)&&(parseGeo(inp.value).lat!==g.lat||parseGeo(inp.value).lng!==g.lng))toast('Cette photo contient un GPS différent. Utilise le bouton pour remplacer la position.');
+  else if(!auto){inp.value=geoText(g);ED.dirty=true}
+  updGeo()}
 function drawEdPhotos(){const box=$('#edPhotos');if(!box)return;let h='';
   ED.photos.forEach((p,i)=>{h+=`<div class="slot"><img src="${urlOf(p)}" alt="Photo ${i+1}">${i===0?'<span class="main">Principale</span>':''}<div class="tools"><button type="button" data-p="rot" data-i="${i}" aria-label="Pivoter la photo ${i+1}">${ic('rotate')}</button>${i>0?`<button type="button" data-p="main" data-i="${i}" aria-label="Mettre la photo ${i+1} en principale">${ic('star')}</button>`:''}<button type="button" data-p="del" data-i="${i}" aria-label="Retirer la photo ${i+1}">${ic('trash')}</button></div></div>`});
   if(ED.photos.length<4){h+=`<button type="button" class="slot add" data-p="cam" aria-label="Prendre une photo">${ic('camera')}</button>`;if(ED.photos.length<3)h+=`<button type="button" class="slot add" data-p="pick" aria-label="Ajouter depuis la galerie">${ic('image')}</button>`}
   box.innerHTML=h}
-function addPhotos(blobs){const room=4-ED.photos.length;if(blobs.length>room)toast('4 photos maximum par bière');ED.photos.push(...blobs.slice(0,room));ED.dirty=true;drawEdPhotos()}
+function addPhotos(blobs,gps=null){if(gps)applyPhotoGps(gps,true);const room=4-ED.photos.length;if(blobs.length>room)toast('4 photos maximum par bière');ED.photos.push(...blobs.slice(0,room));ED.dirty=true;drawEdPhotos()}
 $('#editor').addEventListener('click',async e=>{if(!ED)return;
   const p=e.target.closest('[data-p]');if(p){const k=p.dataset.p,i=+p.dataset.i;
     if(k==='cam'||k==='pick'){pendingStart=null;(k==='cam'?$('#cam'):$('#pick')).click()}
@@ -600,11 +629,14 @@ $('#editor').addEventListener('click',async e=>{if(!ED)return;
     return}
   const b=e.target.closest('[data-e]');if(!b)return;
   if(b.dataset.e==='close')tryCloseEditor();else if(b.dataset.e==='save')saveEditor();
+  else if(b.dataset.e==='geoclear'){$('#e_geo').value='';ED.dirty=true;updGeo()}
+  else if(b.dataset.e==='geophoto'){applyPhotoGps(ED.photoGps,false)}
   else if(b.dataset.e==='unrate'){ED.rating=null;ED.dirty=true;$('#e_rating').value=0;$('#rateStars').style.setProperty('--r','0%');$('#rateVal').textContent='Non notée'}});
 async function tryCloseEditor(){if(ED?.dirty&&!(await ask({title:'Quitter sans enregistrer ?',text:'Les modifications de cette fiche seront perdues.',ok:'Quitter',cancel:'Continuer la saisie',danger:true})))return;
   $('#editor').hidden=true;ED=null;lockScroll()}
 async function saveEditor(){
   const g=id=>{const el=$('#'+id);return el?el.value.trim():undefined};
+  const geoRaw=g('e_geo'),geo=parseGeo(geoRaw);if(geoRaw&&!geo){$('#e_geo').focus();toast('Position GPS invalide : utilise le format 48.85661, 2.35222');return}
   const name=g('e_name');if(!name){$('#nameErr').hidden=false;$('#e_name').focus();return}
   const base=ED.orig?{...ED.orig}:{id:uid(),created:Date.now()};
   const keep=(k,v)=>v===undefined?(ED.orig?ED.orig[k]:null):v;
@@ -615,7 +647,7 @@ async function saveEditor(){
     date:keep('date',g('e_date')),size:keep('size',g('e_size')),
     abv:$('#e_abv')?toNum(g('e_abv')):keep('abv'),ibu:$('#e_ibu')?toNum(g('e_ibu')):keep('ibu'),blg:$('#e_blg')?toNum(g('e_blg')):keep('blg'),
     ebc:$('#e_ebc')?toNum(g('e_ebc')):keep('ebc'),price:$('#e_price')?toNum(g('e_price')):keep('price'),currency:keep('currency',g('e_cur')),
-    notes:keep('notes',$('#e_notes')?$('#e_notes').value.trim():undefined),photos:ED.photos,updated:Date.now()};
+    notes:keep('notes',$('#e_notes')?$('#e_notes').value.trim():undefined),photos:ED.photos,lat:geo?geo.lat:null,lng:geo?geo.lng:null,updated:Date.now()};
   delete b.demo;
   const before=unlockedSet(S.beers),wasFirst=!S.beers.some(x=>!x.demo);
   try{await dbPut(b)}catch(err){toast("L'enregistrement a échoué. L'espace de stockage du navigateur est peut-être plein : baisse la qualité des photos dans Réglages.");return}
@@ -713,7 +745,7 @@ function renderSettings(){const st=S.settings,hid=new Set(st.hidden);const nPh=S
       <div class="setrow"><div><b>Tout effacer</b><p>Supprime toute la collection de ce navigateur. Pense à exporter avant.</p></div><div><button class="btn danger" id="s_wipe">${ic('trash')} Tout effacer</button></div></div>
       ${store.db?'':'<p class="err" style="margin:0">Le stockage du navigateur n\'est pas disponible ici : tes bières seront perdues à la fermeture de la page. Exporte avant de partir.</p>'}
     </section>
-    <p class="muted" style="text-align:center;font-size:12.5px;margin:0">Carnet Houblon · version web 1.0 · fonctionne hors ligne, sans compte</p>
+    <p class="muted" style="text-align:center;font-size:12.5px;margin:0">Beers-Map · version web 1.0 · fonctionne hors ligne, sans compte</p>
   </div>`;
   $('#s_country').onchange=e=>{st.country=e.target.value;saveSettings()};
   $('#s_cur').onchange=e=>{st.currency=e.target.value;saveSettings()};
@@ -733,16 +765,16 @@ async function offer(filename,data){const dl=await getDL();if(!dl){toast("Le té
 async function exportJSON(){if(!S.beers.length){toast('Rien à sauvegarder pour le moment');return}
   const beers=await Promise.all(S.beers.map(async b=>({...b,photos:await Promise.all((b.photos||[]).map(blobToDataURL))})));
   const json=JSON.stringify({app:'carnet-houblon',format:1,exported:new Date().toISOString(),settings:S.settings,beers});
-  if(await offer(`carnet-houblon-${today()}.json`,new Blob([json]))){S.lastBackup=Date.now();await metaSet('lastBackup',S.lastBackup).catch(()=>{});toast('Sauvegarde exportée');if(route()==='reglages')renderSettings()}}
+  if(await offer(`beers-map-${today()}.json`,new Blob([json]))){S.lastBackup=Date.now();await metaSet('lastBackup',S.lastBackup).catch(()=>{});toast('Sauvegarde exportée');if(route()==='reglages')renderSettings()}}
 async function exportCSV(){if(!S.beers.length){toast('Rien à exporter pour le moment');return}
-  const cols=[['name','Nom'],['brewery','Brasserie'],['style','Style'],['country','Pays'],['place','Lieu'],['date','Date'],['rating','Note'],['size','Contenance'],['abv','Alcool %'],['ibu','IBU'],['ebc','EBC'],['blg','°BLG'],['price','Prix'],['currency','Devise'],['notes','Notes']];
+  const cols=[['name','Nom'],['brewery','Brasserie'],['style','Style'],['country','Pays'],['place','Lieu'],['lat','Latitude'],['lng','Longitude'],['date','Date'],['rating','Note'],['size','Contenance'],['abv','Alcool %'],['ibu','IBU'],['ebc','EBC'],['blg','°BLG'],['price','Prix'],['currency','Devise'],['notes','Notes']];
   const cell=v=>{v=v==null?'':String(v);return /[";\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
   const rows=[cols.map(c=>c[1]).join(';'),...sorted(S.beers).map(b=>cols.map(([k])=>cell(k==='country'?countryName(b[k]):(typeof b[k]==='number'?String(b[k]).replace('.',','):b[k]))).join(';'))];
-  if(await offer(`carnet-houblon-${today()}.csv`,'﻿'+rows.join('\r\n')))toast('Tableur exporté')}
+  if(await offer(`beers-map-${today()}.csv`,'﻿'+rows.join('\r\n')))toast('Tableur exporté')}
 $('#importFile').addEventListener('change',async e=>{const files=[...e.target.files];e.target.value='';if(!files.length)return;
   const sets=[];
   for(const f of files){let data;try{data=JSON.parse(await f.text())}catch(err){toast(`« ${f.name} » n'est pas une sauvegarde lisible.`);return}
-    if(!data||data.app!=='carnet-houblon'||!Array.isArray(data.beers)){toast(`« ${f.name} » n'est pas une sauvegarde de Carnet Houblon.`);return}
+    if(!data||data.app!=='carnet-houblon'||!Array.isArray(data.beers)){toast(`« ${f.name} » n'est pas une sauvegarde de Beers-Map.`);return}
     sets.push(data)}
   sets.sort((a,b)=>(a.part||1)-(b.part||1));
   const merge=sets.every(d=>(d.part||1)>1);
