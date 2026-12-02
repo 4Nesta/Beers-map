@@ -363,8 +363,8 @@ const flag=code=>{if(!code||!CBY[code]||FLAGLESS.has(code))return'';const cc=cod
 
 /* ---------- fields ---------- */
 const FIELDS=[
- {k:'rating',label:'Note'},{k:'style',label:'Style'},{k:'brewery',label:'Brasserie'},{k:'country',label:'Pays'},
- {k:'place',label:'Lieu'},{k:'date',label:'Date'},{k:'size',label:'Contenance'},{k:'abv',label:'Alcool (% vol.)'},
+ {k:'rating',label:'Note'},{k:'style',label:'Style'},{k:'brewery',label:'Brasserie'},{k:'country',label:'Pays d\'origine'},
+ {k:'place',label:'Lieu de dégustation'},{k:'date',label:'Date'},{k:'size',label:'Contenance'},{k:'abv',label:'Alcool (% vol.)'},
  {k:'ibu',label:'Amertume (IBU)'},{k:'ebc',label:'Couleur (EBC)'},{k:'blg',label:'Extrait (°BLG)'},{k:'price',label:'Prix'},{k:'notes',label:'Notes'}];
 const DEF_STYLES=['Lager','Pils','Helles','IPA','NEIPA','Double IPA','Pale Ale','Session IPA','Blanche (Witbier)','Weizen','Saison','Blonde belge','Triple','Double (Dubbel)','Quadruple','Ambrée','Brune','Bock','Stout','Imperial Stout','Porter','Sour','Gose','Lambic','Gueuze','Kriek','Barley Wine','Bière de garde','Trappiste','Sans alcool'];
 const DEF_SIZES=['25 cl','33 cl','37,5 cl','44 cl','50 cl','75 cl','Pression 25 cl','Pression 50 cl','Canette 33 cl','Canette 44 cl'];
@@ -528,7 +528,7 @@ function closeSheets(){$('#detail').hidden=true;$('#editor').hidden=true;$('#vie
 function openDetail(id){const b=S.beers.find(x=>x.id===id);if(!b)return;CUR=id;const el=$('#detail');
   const ph=b.photos||[];const hid=new Set(S.settings.hidden);
   const fact=(k,label,val)=>val!==''&&val!=null&&!hid.has(k)?`<div><dt>${label}</dt><dd>${val}</dd></div>`:'';
-  const facts=[fact('style','Style',esc(b.style)),fact('brewery','Brasserie',esc(b.brewery)),fact('country','Pays',b.country?`${flag(b.country)} ${esc(countryName(b.country))}`:''),fact('place','Lieu',esc(b.place)),fact('date','Date',esc(fmtDate(b.date))),(b.lat!=null&&b.lng!=null?`<div><dt>Position GPS</dt><dd><a href="${osmUrl(b.lat,b.lng)}" target="_blank" rel="noopener" class="num" style="color:var(--accent)">${esc(geoText(b))}</a></dd></div>`:''),fact('size','Contenance',esc(b.size)),
+  const facts=[fact('style','Style',esc(b.style)),fact('brewery','Brasserie',esc(b.brewery)),fact('country','Pays d\'origine',b.country?`${flag(b.country)} ${esc(countryName(b.country))}`:''),fact('place','Lieu de dégustation',esc(b.place)),fact('date','Date',esc(fmtDate(b.date))),(b.lat!=null&&b.lng!=null?`<div><dt>Position GPS</dt><dd><a href="${osmUrl(b.lat,b.lng)}" target="_blank" rel="noopener" class="num" style="color:var(--accent)">${esc(geoText(b))}</a></dd></div>`:''),fact('size','Contenance',esc(b.size)),
     fact('abv','Alcool',b.abv!=null?`<span class="num">${fmtNum(b.abv)} % vol.</span>`:''),fact('ibu','Amertume',b.ibu!=null?`<span class="num">${fmtNum(b.ibu,0)} IBU</span>`:''),
     fact('ebc','Couleur',b.ebc!=null?`<span class="swatch" style="background:${ebcColor(b.ebc)}"></span><span class="num">${fmtNum(b.ebc,0)} EBC · ${fmtNum(b.ebc*0.508,0)} SRM</span>`:''),
     fact('blg','Extrait',b.blg!=null?`<span class="num">${fmtNum(b.blg)} °BLG</span>`:''),fact('price','Prix',b.price!=null?`<span class="num">${Number(b.price).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})} ${esc(b.currency||'')}</span>`:'')].join('');
@@ -563,7 +563,7 @@ $('#detail').addEventListener('click',async e=>{
   else if(k==='copy'){const t=beerText(b);try{await navigator.clipboard.writeText(t);toast('Fiche copiée dans le presse-papiers')}catch(err){toast("La copie n'est pas autorisée ici.")}}
 });
 function beerText(b){const L=[b.name+(b.rating!=null?` — ${'★'.repeat(Math.floor(b.rating))}${b.rating%1?'½':''} (${fmtNum(b.rating)}/5)`:'')];
-  const add=(l,v)=>{if(v!==''&&v!=null)L.push(`${l} : ${v}`)};add('Brasserie',b.brewery);add('Style',b.style);add('Pays',countryName(b.country));add('Lieu',b.place);add('Date',fmtDate(b.date));add('Contenance',b.size);
+  const add=(l,v)=>{if(v!==''&&v!=null)L.push(`${l} : ${v}`)};add('Brasserie',b.brewery);add('Style',b.style);add('Pays d\'origine',countryName(b.country));add('Lieu de dégustation',b.place);add('Date',fmtDate(b.date));add('Contenance',b.size);
   add('Alcool',b.abv!=null?fmtNum(b.abv)+' % vol.':'');add('Amertume',b.ibu!=null?b.ibu+' IBU':'');add('Couleur',b.ebc!=null?b.ebc+' EBC':'');add('Extrait',b.blg!=null?fmtNum(b.blg)+' °BLG':'');add('Prix',b.price!=null?fmtNum(b.price,2)+' '+(b.currency||''):'');
   if(b.notes)L.push('',b.notes);return L.join('\n')}
 
@@ -598,8 +598,8 @@ function openEditor(b,newPhotos=[],gps=null){
       ${show('rating')?`<div class="f wide"><label for="e_rating">Note</label><div class="ratein"><span class="ratebox"><span class="stars" id="rateStars" style="--r:${(v.rating??0)/5*100}%"></span><input type="range" id="e_rating" min="0" max="5" step="0.5" value="${v.rating??0}" aria-label="Note sur 5"></span><span class="rateval" id="rateVal">${v.rating==null?'Non notée':fmtNum(v.rating)+' / 5'}</span><button type="button" class="btn ghost" data-e="unrate">Effacer la note</button></div></div>`:''}
       ${show('style')?`<div class="f"><label for="e_style">Style</label><input id="e_style" name="style" list="dlStyle" value="${esc(v.style)}" autocomplete="off" placeholder="IPA, Stout, Triple…"></div>`:''}
       ${show('brewery')?`<div class="f"><label for="e_brewery">Brasserie</label><input id="e_brewery" name="brewery" list="dlBrew" value="${esc(v.brewery)}" autocomplete="off"></div>`:''}
-      ${show('country')?`<div class="f"><label for="e_country">Pays</label><input id="e_country" name="country" list="dlCountry" value="${esc(countryName(v.country))}" autocomplete="off" placeholder="Choisir ou saisir"></div>`:''}
-      ${show('place')?`<div class="f"><label for="e_place">Lieu</label><input id="e_place" name="place" list="dlPlace" value="${esc(v.place)}" autocomplete="off" placeholder="Bar, cave, ville…"></div>`:''}
+      ${show('country')?`<div class="f"><label for="e_country">Pays d'origine</label><input id="e_country" name="country" list="dlCountry" value="${esc(countryName(v.country))}" autocomplete="off" placeholder="Choisir ou saisir"></div>`:''}
+      ${show('place')?`<div class="f"><label for="e_place">Lieu de dégustation</label><input id="e_place" name="place" list="dlPlace" value="${esc(v.place)}" autocomplete="off" placeholder="Bar, cave, ville…"></div>`:''}
       <div class="f wide"><label for="e_geo">Position GPS (latitude, longitude)</label><div class="geo"><input id="e_geo" name="geo" inputmode="text" value="${esc(geoText(v))}" autocomplete="off" placeholder="48.85661, 2.35222"><a class="btn" id="geoLink" target="_blank" rel="noopener" hidden>Voir sur la carte ${ic('ext')}</a><button type="button" class="btn" id="geoPhoto" data-e="geophoto" hidden>${ic('camera')} Utiliser le GPS de la photo</button><button type="button" class="btn ghost" data-e="geoclear">Effacer</button></div><span class="hint" id="geoHint"></span></div>
       ${show('date')?`<div class="f"><label for="e_date">Date de dégustation</label><input id="e_date" name="date" type="date" value="${esc(v.date||'')}" max="${today()}"></div>`:''}
       ${show('size')?`<div class="f"><label for="e_size">Contenance</label><input id="e_size" name="size" list="dlSize" value="${esc(v.size)}" autocomplete="off" placeholder="33 cl"></div>`:''}
@@ -696,7 +696,7 @@ function renderStats(){
     <div class="kpis">${[[c.beers,'bières'],[c.breweries,'brasseries'],[c.styles,'styles'],[c.countries,'pays'],[c.places,'lieux'],[days.size,'jours actifs'],[avg==null?'—':fmtNum(avg,2),'note moyenne']].map(([n,l])=>`<div><b class="num">${n}</b><span>${l}</span></div>`).join('')}</div>
     <div class="two">
       <section class="panel"><div class="panel-head"><h2>Ton activité</h2><div class="calhead"><button class="iconbtn" data-cal="-1" aria-label="Mois précédent">${ic('back')}</button><h3 id="calT"></h3><button class="iconbtn" data-cal="1" aria-label="Mois suivant">${ic('next')}</button></div></div><div id="cal"></div><div id="calDay"></div></section>
-      <section class="panel"><div class="panel-head"><h2>Ta carte des bières</h2><span class="muted num">${c.countries} pays · ${c.conts.size} continent${c.conts.size>1?'s':''}</span></div>${mapSVG()}<div style="margin-top:14px">${barsHTML(topN('country',5,countryName).map(x=>({...x,pre:flag(x.code)?flag(x.code)+' ':''})))}</div></section>
+      <section class="panel"><div class="panel-head"><h2>Ta carte des bières</h2><span class="muted num">${c.countries} pays · ${c.conts.size} continent${c.conts.size>1?'s':''}</span></div><div id="statMap">${mapSVG()}</div><div style="margin-top:14px">${barsHTML(topN('country',5,countryName).map(x=>({...x,pre:flag(x.code)?flag(x.code)+' ':''})))}</div></section>
     </div>
     <div class="two">
       <section class="panel"><div class="panel-head"><h2>Styles préférés</h2><span class="eyebrow">Top 5</span></div>${barsHTML(topN('style'))}</section>
@@ -711,7 +711,7 @@ function renderStats(){
     </div>
     <p class="fact" style="text-align:center"><b>Le saviez-vous ?</b> ${esc(fact())}</p>
   </div>`;
-  drawCal();
+  drawCal();drawStatMap();
   $$('[data-cal]').forEach(b=>b.onclick=()=>{S.calMonth=new Date(S.calMonth.getFullYear(),S.calMonth.getMonth()+ +b.dataset.cal,1);S.calDay=null;drawCal()});
 }
 function drawCal(){const m=S.calMonth,y=m.getFullYear(),mo=m.getMonth();$('#calT').textContent=m.toLocaleDateString('fr-FR',{month:'long',year:'numeric'});
@@ -724,6 +724,13 @@ function drawCal(){const m=S.calMonth,y=m.getFullYear(),mo=m.getMonth();$('#calT
   $$('#cal [data-day]').forEach(b=>b.onclick=()=>{S.calDay=S.calDay===b.dataset.day?null:b.dataset.day;drawCal()});
   const list=S.calDay?S.beers.filter(b=>b.date===S.calDay):[];
   $('#calDay').innerHTML=S.calDay?`<div class="daylist"><div class="eyebrow">${esc(fmtDate(S.calDay))}</div>${list.length?list.map(rowHTML).join(''):'<p class="muted" style="margin:0">Aucune bière ce jour-là.</p>'}</div>`:''}
+function statMapSVG(w){const cnt={};S.beers.forEach(b=>{const c=(b.country||'').toUpperCase();if(CBY[c])cnt[c]=(cnt[c]||0)+1});const has=new Set(Object.keys(cnt).map(k=>k.split('_')[0]));
+  let X0=1e9,Y0=1e9,X1=-1e9,Y1=-1e9;w.items.forEach(i=>{X0=Math.min(X0,i.bb[0]);Y0=Math.min(Y0,i.bb[1]);X1=Math.max(X1,i.bb[2]);Y1=Math.max(Y1,i.bb[3])});
+  const pad=(X1-X0)*.01,r0=(X1-X0)/120;
+  const paths=w.items.map(i=>`<path class="country ${has.has(i.code)?'has':''}" d="${i.path}"/>`).join('');
+  const dots=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).map(([k,n])=>{const[x,y]=w.proj(CBY[k].lat,CBY[k].lng);return`<circle cx="${x}" cy="${y}" r="${(r0*(1+.55*Math.sqrt(n))).toFixed(2)}" fill="var(--accent)" fill-opacity=".85" stroke="var(--surface)" stroke-width="${(r0*.25).toFixed(2)}"/>`}).join('');
+  return `<div class="mapwrap" style="pointer-events:none"><svg viewBox="${X0-pad} ${Y0-pad} ${X1-X0+2*pad} ${Y1-Y0+2*pad}" role="img" aria-label="Carte des pays de ta collection">${paths}${dots}</svg></div>`}
+function drawStatMap(){loadWorld().then(w=>{const el=$('#statMap');if(w&&el&&route()==='stats')el.innerHTML=statMapSVG(w)})}
 function mapSVG(){const cnt={};S.beers.forEach(b=>{if(CBY[b.country])cnt[b.country]=(cnt[b.country]||0)+1});
   let g='';for(let x=-150;x<=180;x+=30)g+=`<line x1="${x}" y1="-80" x2="${x}" y2="62" stroke="var(--line)" stroke-width=".3"/>`;for(let y=-60;y<=60;y+=30)g+=`<line x1="-180" y1="${-y}" x2="180" y2="${-y}" stroke="var(--line)" stroke-width="${y===0?.6:.3}"/>`;
   const all=COUNTRIES.filter(c=>c.cont!=='AQ').map(c=>`<circle cx="${c.lng}" cy="${-c.lat}" r="1.5" fill="var(--muted)" opacity=".35"/>`).join('');
@@ -762,19 +769,31 @@ function loadWorld(){if(worldP)return worldP;
     const sc=document.createElement('script');sc.src=MAPSRC;sc.onload=()=>setTimeout(()=>fin(null),80);sc.onerror=()=>fin(null);document.head.append(sc);setTimeout(()=>fin(null),9000)}).then(d=>{WORLD=prepWorld(d);return WORLD});
   return worldP}
 const FALLBACK={W:360,H:180,items:[],proj:(la,lo)=>[lo+180,90-la]};
-const MAP={k:1,cx:0,cy:0,groups:[],sel:null,approx:true,geo:null};
-function mapPoints(){const out=[];S.beers.forEach(b=>{
-  if(b.lat!=null&&b.lng!=null)out.push({b,la:+b.lat,lo:+b.lng,approx:false});
-  else if(MAP.approx&&CBY[b.country]&&CBY[b.country].cont!=='AQ')out.push({b,la:CBY[b.country].lat,lo:CBY[b.country].lng,approx:true})});return out}
+const MAP={k:1,cx:0,cy:0,groups:[],sel:null,mode:null,unplaced:0,geo:null};
+const GAZ=Object.fromEntries('bretagne 48.2 -2.9;normandie 49.1 0.2;haute normandie 49.4 1.1;basse normandie 49.0 -0.5;ile de france 48.7 2.5;hauts de france 49.9 2.8;nord pas de calais 50.45 2.7;picardie 49.6 2.8;grand est 48.6 6.0;alsace 48.3 7.5;lorraine 48.9 6.2;champagne ardenne 49.0 4.3;bourgogne 47.2 4.8;franche comte 47.1 6.0;pays de la loire 47.5 -0.8;centre val de loire 47.5 1.7;nouvelle aquitaine 45.3 0.2;aquitaine 44.7 -0.4;occitanie 43.7 2.2;midi pyrenees 43.6 1.4;languedoc roussillon 43.6 3.4;auvergne rhone alpes 45.4 4.6;auvergne 45.5 3.0;rhone alpes 45.4 5.0;provence alpes cote d azur 43.9 6.1;paca 43.9 6.1;corse 42.15 9.1;oise 49.4 2.4;val d oise 49.07 2.13;essonne 48.52 2.25;yvelines 48.8 1.85;seine et marne 48.62 2.97;hauts de seine 48.85 2.22;seine saint denis 48.91 2.48;val de marne 48.78 2.47;paris 48.8566 2.3522;somme 49.95 2.3;aisne 49.5 3.6;nord 50.45 3.2;pas de calais 50.5 2.3;orne 48.6 0.1;calvados 49.1 -0.4;manche 49.0 -1.3;seine maritime 49.6 1.0;eure 49.1 1.2;finistere 48.4 -4.0;morbihan 47.85 -2.8;ille et vilaine 48.15 -1.65;cotes d armor 48.45 -2.9;loire atlantique 47.35 -1.7;gironde 44.8 -0.55;rhone 45.8 4.6;bouches du rhone 43.5 5.1;haute savoie 46.0 6.4;savoie 45.5 6.4;isere 45.2 5.7;var 43.4 6.3;alpes maritimes 43.9 7.2;herault 43.6 3.4;haute garonne 43.4 1.4;bas rhin 48.6 7.55;haut rhin 47.85 7.25;moselle 49.0 6.6;marne 48.95 4.2;marseille 43.2965 5.3698;lyon 45.764 4.8357;lille 50.6292 3.0573;bordeaux 44.8378 -0.5792;toulouse 43.6047 1.4442;nantes 47.2184 -1.5536;strasbourg 48.5734 7.7521;nice 43.7102 7.262;rennes 48.1173 -1.6778;rouen 49.4432 1.0993;reims 49.2583 4.0317;compiegne 49.4179 2.8261;beauvais 49.4295 2.0807;amiens 49.8942 2.2957;bruxelles 50.8503 4.3517;brussels 50.8503 4.3517;anvers 51.2194 4.4025;gand 51.0543 3.7174;bruges 51.2093 3.2247;londres 51.5074 -0.1278;london 51.5074 -0.1278;dublin 53.3498 -6.2603;galway 53.2707 -9.0568;prague 50.0755 14.4378;amsterdam 52.3676 4.9041;berlin 52.52 13.405;munich 48.1351 11.582;cologne 50.9375 6.9603;barcelone 41.3874 2.1686;barcelona 41.3874 2.1686;madrid 40.4168 -3.7038;lisbonne 38.7223 -9.1393;rome 41.9028 12.4964;milan 45.4642 9.19;geneve 46.2044 6.1432;zurich 47.3769 8.5417;luxembourg 49.6116 6.1319;tokyo 35.6762 139.6503;new york 40.7128 -74.006;hanoi 21.0285 105.8542;ho chi minh ville 10.8231 106.6297;saigon 10.8231 106.6297;bangkok 13.7563 100.5018;myanmar 21.9 95.96;birmanie 21.9 95.96;burma 21.9 95.96'.split(';').map(e=>{const t=e.split(' ');const lo=+t.pop(),la=+t.pop();return[t.join(' '),[la,lo]]}));
+let CBYEN={};try{const en=new Intl.DisplayNames(['en'],{type:'region'});COUNTRIES.forEach(c=>{try{CBYEN[norm(en.of(c.code))]=c}catch(e){}})}catch(e){}
+const placeKey=t=>norm(t||'').replace(/[^a-z0-9]+/g,' ').trim();
+const MODES=[['gps','GPS'],['pays','Pays d\'origine'],['lieu','Lieu de dégustation']];
+function placeLoc(b,idx){const k=placeKey(b.place);if(!k)return null;const e=idx.get(k);if(e)return[e.la/e.n,e.lo/e.n];
+  for(const q of [b.place,...String(b.place).split(',')].map(placeKey).filter(Boolean)){if(GAZ[q])return GAZ[q];const c=CBYNAME[q]||CBYEN[q];if(c&&c.cont!=='AQ')return[c.lat,c.lng]}return null}
+function mapMode(){if(!MAP.mode)MAP.mode=S.beers.some(b=>b.lat!=null&&b.lng!=null)?'gps':'lieu';return MAP.mode}
+function mapPoints(){const out=[],mode=mapMode();let un=0;
+  const idx=new Map();if(mode==='lieu')S.beers.forEach(b=>{const k=placeKey(b.place);if(k&&b.lat!=null&&b.lng!=null){const e=idx.get(k)||{la:0,lo:0,n:0};e.la+=+b.lat;e.lo+=+b.lng;e.n++;idx.set(k,e)}});
+  S.beers.forEach(b=>{let pt=null;
+    if(mode==='gps'){if(b.lat!=null&&b.lng!=null)pt=[+b.lat,+b.lng]}
+    else if(mode==='pays'){const c=CBY[b.country];if(c&&c.cont!=='AQ')pt=[c.lat,c.lng]}
+    else pt=placeLoc(b,idx);
+    if(pt)out.push({b,la:pt[0],lo:pt[1],approx:mode!=='gps'});else un++});
+  MAP.unplaced=un;return out}
 function renderMap(){
-  const exact=S.beers.filter(b=>b.lat!=null&&b.lng!=null).length,apx=S.beers.filter(b=>b.lat==null&&CBY[b.country]).length,none=S.beers.length-exact-apx;
-  $('#main').innerHTML=`<div class="view"><div class="toolbar"><div class="count num">${exact}<small>sur la carte avec GPS</small></div><div class="maptools"><label><input type="checkbox" id="mapApx" ${MAP.approx?'checked':''}> Afficher les bières sans GPS au centre de leur pays (${apx})</label></div></div>
-   <div class="mapbox" id="mapBox"><svg id="mapSvg" role="img" aria-label="Carte interactive des lieux de dégustation"></svg>
+  const mode=mapMode(),placed=mapPoints().length,un=MAP.unplaced;
+  const why={gps:'n\'a pas de position GPS. Ouvre la fiche et ajoute-en une.',pays:'n\'a pas de pays d\'origine renseigné.',lieu:'a un lieu de dégustation que je ne sais pas placer. Ajoute un GPS à une bière de ce lieu pour qu\'il apparaisse.'}[mode];
+  $('#main').innerHTML=`<div class="view"><div class="toolbar"><div class="count num">${placed}<small>/ ${S.beers.length} bières sur la carte</small></div><div class="seg" role="group" aria-label="Positionner les bières par">${MODES.map(([k,l])=>`<button class="btn ghost" data-mapmode="${k}" aria-pressed="${k===mode}" style="${k===mode?'background:var(--surface-2);color:var(--accent)':''}">${l}</button>`).join('')}</div></div>
+   <div class="mapbox" id="mapBox"><svg id="mapSvg" role="img" aria-label="Carte interactive des bières"></svg>
     <div class="mapctl"><button data-z="in" aria-label="Zoom avant">${ic('plus2')}</button><button data-z="out" aria-label="Zoom arrière">${ic('minus')}</button><button data-z="fit" aria-label="Tout afficher">${ic('fit')}</button></div>
     <div class="mapnote" id="mapNote">Chargement du fond de carte…</div></div>
    <div id="mapSel"></div>
-   ${none?`<p class="muted" style="margin:0;font-size:13.5px">${none} bière${none>1?'s':''} sans pays ni GPS ne peut pas être placée. Ajoute une position dans la fiche pour la voir ici.</p>`:''}</div>`;
-  $('#mapApx').onchange=e=>{MAP.approx=e.target.checked;MAP.sel=null;drawMap();drawSel()};
+   ${un?`<p class="muted" style="margin:0;font-size:13.5px">${un} bière${un>1?'s':''} non placée${un>1?'s':''}. ${{gps:'Elles n\'ont pas de position GPS : ouvre la fiche pour en ajouter une.',pays:'Elles n\'ont pas de pays d\'origine renseigné.',lieu:'Leur lieu de dégustation est vide ou inconnu. Renseigne-le, ou ajoute un GPS à une bière du même lieu.'}[mode]}</p>`:''}</div>`;
   MAP.geo=WORLD||FALLBACK;initMap();
   loadWorld().then(w=>{if(route()!=='carte')return;MAP.geo=w||FALLBACK;const n=$('#mapNote');if(n){if(w)n.hidden=true;else n.textContent="Fond de carte indisponible : affichage simplifié (grille et marqueurs seulement)."}initMap()})}
 function mapView(){const box=$('#mapBox');const cw=box.clientWidth||360,ch=box.clientHeight||400,g=MAP.geo;const w=g.W/MAP.k,h=w*ch/cw;return{cw,ch,w,h,x0:MAP.cx-w/2,y0:MAP.cy-h/2,s:w/cw}}
@@ -786,7 +805,7 @@ function fitMap(){const g=MAP.geo,P=mapPoints().map(p=>g.proj(p.la,p.lo));
 function clampMap(){const g=MAP.geo;MAP.k=Math.max(1,Math.min(200,MAP.k));MAP.cx=Math.max(0,Math.min(g.W,MAP.cx));MAP.cy=Math.max(0,Math.min(g.H,MAP.cy))}
 function initMap(){fitMap();drawMap();drawSel()}
 function drawMap(){const svg=$('#mapSvg');if(!svg)return;const g=MAP.geo,v=mapView();svg.setAttribute('viewBox',`${v.x0} ${v.y0} ${v.w} ${v.h}`);
-  if(!svg._base||svg._geo!==g){svg._geo=g;const have=new Set(S.beers.map(b=>(b.country||'').toUpperCase()));
+  if(!svg._base||svg._geo!==g){svg._geo=g;const have=new Set(S.beers.map(b=>(b.country||'').toUpperCase().split('_')[0]));
     let h='';if(g.items.length)h+=g.items.map(i=>`<path class="country ${have.has(i.code)?'has':''}" d="${i.path}"><title>${esc(countryName(i.code))}</title></path>`).join('');
     else{for(let lo=-180;lo<=180;lo+=30){const x=g.proj(0,lo)[0];h+=`<line class="grat" x1="${x}" y1="0" x2="${x}" y2="${g.H}"/>`}for(let la=-60;la<=80;la+=20){const y=g.proj(la,0)[1];h+=`<line class="grat" x1="0" y1="${y}" x2="${g.W}" y2="${y}"/>`}}
     svg.innerHTML=`<g id="mapWorld">${h}</g><g id="mapMk"></g>`;svg._base=true}
@@ -799,8 +818,8 @@ function drawMap(){const svg=$('#mapSvg');if(!svg)return;const g=MAP.geo,v=mapVi
     return`<g class="mk ${c.approx?'approx':''} ${ids===selKey?'sel':''}" data-i="${i}" transform="translate(${c.x} ${c.y}) scale(${v.s})"><circle r="${r}"/>${n>1?`<text>${n}</text>`:''}<title>${n>1?n+' bières':esc(c.items[0].b.name)}</title></g>`}).join('')}
 function drawSel(){const el=$('#mapSel');if(!el)return;
   if(!MAP.sel){el.innerHTML='<p class="muted" style="margin:0;font-size:13.5px">Touche un marqueur pour voir les bières de cet endroit. Glisse pour déplacer la carte, pince ou molette pour zoomer.</p>';return}
-  const list=MAP.sel.map(id=>S.beers.find(b=>b.id===id)).filter(Boolean),apx=list.some(b=>b.lat==null);
-  el.innerHTML=`<section class="panel"><div class="panel-head"><h2>${list.length} bière${list.length>1?'s':''} ici</h2><span class="muted">${apx?'Position approximative (centre du pays)':'Position GPS'}</span></div><div class="list">${sorted(list).map(rowHTML).join('')}</div></section>`}
+  const list=MAP.sel.map(id=>S.beers.find(b=>b.id===id)).filter(Boolean);
+  el.innerHTML=`<section class="panel"><div class="panel-head"><h2>${list.length} bière${list.length>1?'s':''} ici</h2><span class="muted">${{gps:'Position GPS',pays:'Centre du pays d\'origine',lieu:'Lieu de dégustation (position approximative)'}[MAP.mode]||''}</span></div><div class="list">${sorted(list).map(rowHTML).join('')}</div></section>`}
 function zoomMap(f,cx,cy){const v=mapView(),box=$('#mapBox').getBoundingClientRect();
   const px=cx==null?v.cw/2:cx-box.left,py=cy==null?v.ch/2:cy-box.top;const mx=v.x0+px*v.s,my=v.y0+py*v.s;
   MAP.k=Math.max(1,Math.min(200,MAP.k*f));const w=MAP.geo.W/MAP.k,s=w/v.cw,h=w*v.ch/v.cw;MAP.cx=mx-px*s+w/2;MAP.cy=my-py*s+h/2;clampMap();drawMap()}
@@ -813,7 +832,8 @@ function zoomMap(f,cx,cy){const v=mapView(),box=$('#mapBox').getBoundingClientRe
   const up=e=>{if(!ptr.has(e.pointerId))return;ptr.delete(e.pointerId);if(ptr.size<2)pd=0;const s=$('#mapSvg');if(s&&!ptr.size)s.classList.remove('drag')};
   document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up);
   document.addEventListener('wheel',e=>{if(e.target.closest&&e.target.closest('#mapBox')){e.preventDefault();zoomMap(Math.exp(-e.deltaY*0.0015),e.clientX,e.clientY)}},{passive:false});
-  document.addEventListener('click',e=>{const z=e.target.closest&&e.target.closest('.mapctl [data-z]');
+  document.addEventListener('click',e=>{const mm=e.target.closest&&e.target.closest('[data-mapmode]');if(mm){MAP.mode=mm.dataset.mapmode;MAP.sel=null;renderMap();return}
+    const z=e.target.closest&&e.target.closest('.mapctl [data-z]');
     if(z){const k=z.dataset.z;if(k==='in')zoomMap(1.6);else if(k==='out')zoomMap(1/1.6);else{fitMap();drawMap()}return}
     const mk=e.target.closest&&e.target.closest('#mapSvg .mk');if(!mk||moved>6)return;const c=MAP.groups[+mk.dataset.i];if(!c)return;
     MAP.sel=c.items.map(p=>p.b.id);drawSel();
@@ -874,7 +894,7 @@ async function exportJSON(){if(!S.beers.length){toast('Rien à sauvegarder pour 
   const json=JSON.stringify({app:'carnet-houblon',format:1,exported:new Date().toISOString(),settings:S.settings,beers});
   if(await offer(`beers-map-${today()}.json`,new Blob([json]))){S.lastBackup=Date.now();await metaSet('lastBackup',S.lastBackup).catch(()=>{});toast('Sauvegarde exportée');if(route()==='reglages')renderSettings()}}
 async function exportCSV(){if(!S.beers.length){toast('Rien à exporter pour le moment');return}
-  const cols=[['name','Nom'],['brewery','Brasserie'],['style','Style'],['country','Pays'],['place','Lieu'],['lat','Latitude'],['lng','Longitude'],['date','Date'],['rating','Note'],['size','Contenance'],['abv','Alcool %'],['ibu','IBU'],['ebc','EBC'],['blg','°BLG'],['price','Prix'],['currency','Devise'],['notes','Notes']];
+  const cols=[['name','Nom'],['brewery','Brasserie'],['style','Style'],['country','Pays d\'origine'],['place','Lieu de dégustation'],['lat','Latitude'],['lng','Longitude'],['date','Date'],['rating','Note'],['size','Contenance'],['abv','Alcool %'],['ibu','IBU'],['ebc','EBC'],['blg','°BLG'],['price','Prix'],['currency','Devise'],['notes','Notes']];
   const cell=v=>{v=v==null?'':String(v);return /[";\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
   const rows=[cols.map(c=>c[1]).join(';'),...sorted(S.beers).map(b=>cols.map(([k])=>cell(k==='country'?countryName(b[k]):(typeof b[k]==='number'?String(b[k]).replace('.',','):b[k]))).join(';'))];
   if(await offer(`beers-map-${today()}.csv`,'﻿'+rows.join('\r\n')))toast('Tableur exporté')}
