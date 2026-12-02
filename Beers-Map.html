@@ -38,7 +38,7 @@ h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.15}
 /* top bar */
 .top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg);border-bottom:1px solid var(--line)}
 .top-in{display:flex;align-items:center;gap:14px;padding-block:12px;flex-wrap:wrap}
-.brand{font-size:22px;font-weight:800;letter-spacing:-.02em;display:flex;align-items:baseline;gap:6px;margin-right:auto}
+.brand{font-size:22px;font-weight:800;letter-spacing:-.02em;display:flex;align-items:baseline;gap:0;margin-right:auto}
 .brand span{color:var(--accent)}
 .brand small{font:500 12px var(--mono);color:var(--muted);letter-spacing:0}
 .search{display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:7px 14px;flex:1 1 240px;max-width:420px;min-width:0}
@@ -47,7 +47,7 @@ h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.15}
 
 /* tabs */
 .tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
-.tabs-in{max-width:620px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);height:var(--tabh)}
+.tabs-in{max-width:620px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr);height:var(--tabh)}
 .tabs a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--muted);text-decoration:none;font-size:12px;font-weight:500}
 .tabs a[aria-current="page"]{color:var(--accent)}
 .tabs a[aria-current="page"] .ic{stroke-width:2.4}
@@ -248,6 +248,21 @@ select.sel{background:var(--surface);border:1px solid var(--line);border-radius:
 .ach .prog{height:6px}
 .ach .quip{font-style:italic;color:var(--hop)}
 
+/* map */
+.mapbox{position:relative;height:min(68vh,640px);min-height:360px;border-radius:var(--r);overflow:hidden;background:var(--surface-2);border:1px solid var(--line);touch-action:none;user-select:none;-webkit-user-select:none}
+.mapbox svg{width:100%;height:100%;display:block;cursor:grab}.mapbox svg.drag{cursor:grabbing}
+.country{fill:var(--surface);stroke:var(--line);stroke-width:.7;vector-effect:non-scaling-stroke}
+.country.has{fill:var(--accent-soft);stroke:var(--accent)}
+.grat{stroke:var(--line);stroke-width:.6;vector-effect:non-scaling-stroke;fill:none;opacity:.7}
+.mk{cursor:pointer}.mk circle{fill:var(--accent);stroke:var(--surface);stroke-width:2}
+.mk.approx circle{fill:var(--surface);stroke:var(--accent);stroke-width:2.5;stroke-dasharray:4 3}
+.mk.approx text{fill:var(--accent)}.mk.sel circle{stroke:var(--fg);stroke-width:3;stroke-dasharray:none}
+.mk text{fill:var(--accent-ink);font:600 12px var(--mono);text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.mapctl{position:absolute;top:10px;right:10px;display:grid;gap:6px}
+.mapctl button{width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--surface);display:grid;place-items:center}
+.mapctl button:hover{border-color:var(--muted)}
+.mapnote{position:absolute;left:10px;bottom:10px;right:64px;font-size:12.5px;color:var(--muted);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:6px 10px}
+.maptools{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.maptools label{display:flex;gap:8px;align-items:center;font-size:14px}.maptools input{accent-color:var(--accent);width:17px;height:17px}
 /* settings */
 .set{display:grid;gap:14px}
 .setrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,260px);gap:12px;align-items:center}
@@ -320,7 +335,8 @@ const P={
  copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/>',
  star:'<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
  download:'<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>', upload:'<path d="M12 20V9M7 14l5-5 5 5M5 4h14"/>',
- ext:'<path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/>', check:'<path d="M5 12l5 5 9-10"/>'
+ ext:'<path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/>', check:'<path d="M5 12l5 5 9-10"/>',
+ pin:'<path d="M12 21s7-6.2 7-11a7 7 0 0 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/>', plus2:'<path d="M12 5v14M5 12h14"/>', minus:'<path d="M5 12h14"/>', fit:'<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>'
 };
 const ic=(n,cls='')=>`<svg class="ic ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]}</svg>`;
 
@@ -412,11 +428,11 @@ const unlockedSet=beers=>{const c=counts(beers);return new Set(ACH.filter(a=>a.v
 function medalSVG(on){return `<svg class="medal" viewBox="0 0 44 44" aria-hidden="true"><path d="M14 2h7l3 12h-7z" fill="var(--hop)"/><path d="M30 2h-7l-3 12h7z" fill="var(--accent)"/><circle cx="22" cy="27" r="14" fill="${on?'var(--star)':'var(--line)'}"/><circle cx="22" cy="27" r="10" fill="none" stroke="var(--foam)" stroke-width="1.5" opacity=".7"/><path d="M22 20l2 4.2 4.6.6-3.3 3.2.8 4.6L22 30.4l-4.1 2.2.8-4.6-3.3-3.2 4.6-.6z" fill="var(--foam)"/></svg>`}
 
 /* ---------- routing / shell ---------- */
-const VIEWS=[['collection','Collection','glass'],['stats','Statistiques','chart'],['succes','Succès','trophy'],['reglages','Réglages','sliders']];
+const VIEWS=[['collection','Collection','glass'],['carte','Carte','pin'],['stats','Statistiques','chart'],['succes','Succès','trophy'],['reglages','Réglages','sliders']];
 const route=()=>{const h=location.hash.slice(1);return VIEWS.some(v=>v[0]===h)?h:'collection'};
 function renderTabs(){const r=route();$('#tabs').innerHTML=VIEWS.map(([id,l,i])=>`<a href="#${id}" ${id===r?'aria-current="page"':''}>${ic(i)}<span>${l}</span></a>`).join('')}
 function render(){renderTabs();const r=route();$('#searchBox').hidden=r!=='collection';
-  ({collection:renderCollection,stats:renderStats,succes:renderAch,reglages:renderSettings})[r]()}
+  ({collection:renderCollection,carte:renderMap,stats:renderStats,succes:renderAch,reglages:renderSettings})[r]()}
 window.addEventListener('hashchange',()=>{closeSheets();render();scrollTo(0,0)});
 
 /* ---------- collection ---------- */
@@ -713,6 +729,97 @@ function mapSVG(){const cnt={};S.beers.forEach(b=>{if(CBY[b.country])cnt[b.count
   const all=COUNTRIES.filter(c=>c.cont!=='AQ').map(c=>`<circle cx="${c.lng}" cy="${-c.lat}" r="1.5" fill="var(--muted)" opacity=".35"/>`).join('');
   const hit=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).map(([k,n])=>{const c=CBY[k];return`<circle cx="${c.lng}" cy="${-c.lat}" r="${(2.6+1.6*Math.sqrt(n)).toFixed(1)}" fill="var(--accent)" fill-opacity=".85" stroke="var(--surface)" stroke-width=".6"><title>${esc(c.name)} : ${n} bière${n>1?'s':''}</title></circle>`}).join('');
   return `<div class="mapwrap"><svg viewBox="-180 -80 360 142" role="img" aria-label="Carte des pays de ta collection">${g}${all}${hit}</svg></div>`}
+
+/* ---------- carte ---------- */
+const MAPSRC='https://cdnjs.cloudflare.com/ajax/libs/jsvectormap/1.7.0/maps/world-merc.js';
+let WORLD=null,worldP=null;
+const mercY=la=>Math.log(Math.tan(Math.PI/4+Math.max(-85,Math.min(85,la))*Math.PI/360));
+function pathBBox(d){const t=d.match(/[MmLlHhVvCcSsQqTtAaZz]|-?\d*\.?\d+(?:e[-+]?\d+)?/gi)||[];let i=0,cmd='',x=0,y=0,sx=0,sy=0,x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+  const N={M:2,L:2,T:2,H:1,V:1,C:6,S:4,Q:4,A:7,Z:0},num=()=>parseFloat(t[i++]);
+  const pt=()=>{if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y};
+  while(i<t.length){if(/[A-Za-z]/.test(t[i]))cmd=t[i++];else if(cmd==='M')cmd='L';else if(cmd==='m')cmd='l';
+    const U=cmd.toUpperCase(),rel=cmd!==U,n=N[U];if(n===undefined)break;
+    if(U==='Z'){x=sx;y=sy;continue}const a=[];for(let k=0;k<n;k++)a.push(num());if(a.some(isNaN))break;
+    if(U==='H')x=rel?x+a[0]:a[0];else if(U==='V')y=rel?y+a[0]:a[0];else{const ex=a[n-2],ey=a[n-1];x=rel?x+ex:ex;y=rel?y+ey:ey}
+    if(U==='M'){sx=x;sy=y}pt()}
+  return x1<x0?null:[x0,y0,x1,y1]}
+function robustFit(u,v){let a=0,b=1,w=u.map(()=>1);
+  for(let it=0;it<10;it++){let sw=0,su=0,sv=0,suu=0,suv=0;u.forEach((x,i)=>{const q=w[i];sw+=q;su+=q*x;sv+=q*v[i];suu+=q*x*x;suv+=q*x*v[i]});
+    const den=sw*suu-su*su;if(Math.abs(den)<1e-9)break;b=(sw*suv-su*sv)/den;a=(sv-b*su)/sw;
+    const r=u.map((x,i)=>Math.abs(v[i]-(a+b*x)));const m=[...r].sort((p,q)=>p-q)[r.length>>1]||1;w=r.map(e=>1/(1+(e/(2*m+1e-9))**2))}
+  const r=u.map((x,i)=>Math.abs(v[i]-(a+b*x))).sort((p,q)=>p-q);return{a,b,med:r[r.length>>1]||0}}
+function prepWorld(d){try{if(!d||!d.paths)return null;const items=[];let X0=1e9,Y0=1e9,X1=-1e9,Y1=-1e9;
+  for(const[code,o]of Object.entries(d.paths)){const path=typeof o==='string'?o:o&&o.path;if(!path)continue;const bb=pathBBox(path);if(!bb)continue;items.push({code:code.toUpperCase(),path,bb});X0=Math.min(X0,bb[0]);Y0=Math.min(Y0,bb[1]);X1=Math.max(X1,bb[2]);Y1=Math.max(Y1,bb[3])}
+  if(items.length<30)return null;const W=+d.width||X1,H=+d.height||Y1;
+  const pts=items.filter(i=>CBY[i.code]&&CBY[i.code].cont!=='AQ');if(pts.length<20)return null;
+  const fx=robustFit(pts.map(i=>CBY[i.code].lng),pts.map(i=>(i.bb[0]+i.bb[2])/2));
+  const fy=robustFit(pts.map(i=>mercY(CBY[i.code].lat)),pts.map(i=>(i.bb[1]+i.bb[3])/2));
+  if(fx.med>W*0.05||fy.med>H*0.08||fx.b<=0||fy.b>=0)return null;
+  return{W,H,items,proj:(la,lo)=>[fx.a+fx.b*lo,fy.a+fy.b*mercY(la)]}}catch(e){return null}}
+function loadWorld(){if(worldP)return worldP;
+  worldP=new Promise(res=>{let done=false;const fin=v=>{if(!done){done=true;res(v)}};
+    window.jsVectorMap={addMap:(n,d)=>fin(d)};
+    const sc=document.createElement('script');sc.src=MAPSRC;sc.onload=()=>setTimeout(()=>fin(null),80);sc.onerror=()=>fin(null);document.head.append(sc);setTimeout(()=>fin(null),9000)}).then(d=>{WORLD=prepWorld(d);return WORLD});
+  return worldP}
+const FALLBACK={W:360,H:180,items:[],proj:(la,lo)=>[lo+180,90-la]};
+const MAP={k:1,cx:0,cy:0,groups:[],sel:null,approx:true,geo:null};
+function mapPoints(){const out=[];S.beers.forEach(b=>{
+  if(b.lat!=null&&b.lng!=null)out.push({b,la:+b.lat,lo:+b.lng,approx:false});
+  else if(MAP.approx&&CBY[b.country]&&CBY[b.country].cont!=='AQ')out.push({b,la:CBY[b.country].lat,lo:CBY[b.country].lng,approx:true})});return out}
+function renderMap(){
+  const exact=S.beers.filter(b=>b.lat!=null&&b.lng!=null).length,apx=S.beers.filter(b=>b.lat==null&&CBY[b.country]).length,none=S.beers.length-exact-apx;
+  $('#main').innerHTML=`<div class="view"><div class="toolbar"><div class="count num">${exact}<small>sur la carte avec GPS</small></div><div class="maptools"><label><input type="checkbox" id="mapApx" ${MAP.approx?'checked':''}> Afficher les bières sans GPS au centre de leur pays (${apx})</label></div></div>
+   <div class="mapbox" id="mapBox"><svg id="mapSvg" role="img" aria-label="Carte interactive des lieux de dégustation"></svg>
+    <div class="mapctl"><button data-z="in" aria-label="Zoom avant">${ic('plus2')}</button><button data-z="out" aria-label="Zoom arrière">${ic('minus')}</button><button data-z="fit" aria-label="Tout afficher">${ic('fit')}</button></div>
+    <div class="mapnote" id="mapNote">Chargement du fond de carte…</div></div>
+   <div id="mapSel"></div>
+   ${none?`<p class="muted" style="margin:0;font-size:13.5px">${none} bière${none>1?'s':''} sans pays ni GPS ne peut pas être placée. Ajoute une position dans la fiche pour la voir ici.</p>`:''}</div>`;
+  $('#mapApx').onchange=e=>{MAP.approx=e.target.checked;MAP.sel=null;drawMap();drawSel()};
+  MAP.geo=WORLD||FALLBACK;initMap();
+  loadWorld().then(w=>{if(route()!=='carte')return;MAP.geo=w||FALLBACK;const n=$('#mapNote');if(n){if(w)n.hidden=true;else n.textContent="Fond de carte indisponible : affichage simplifié (grille et marqueurs seulement)."}initMap()})}
+function mapView(){const box=$('#mapBox');const cw=box.clientWidth||360,ch=box.clientHeight||400,g=MAP.geo;const w=g.W/MAP.k,h=w*ch/cw;return{cw,ch,w,h,x0:MAP.cx-w/2,y0:MAP.cy-h/2,s:w/cw}}
+function fitMap(){const g=MAP.geo,P=mapPoints().map(p=>g.proj(p.la,p.lo));
+  if(!P.length){MAP.k=1;MAP.cx=g.W/2;MAP.cy=g.H/2;return}
+  const xs=P.map(p=>p[0]),ys=P.map(p=>p[1]),bx=[Math.min(...xs),Math.max(...xs)],by=[Math.min(...ys),Math.max(...ys)];
+  const box=$('#mapBox'),cw=box.clientWidth||360,ch=box.clientHeight||400;const spanW=Math.max(bx[1]-bx[0],g.W/60)*1.5,spanH=Math.max(by[1]-by[0],g.W/60*ch/cw)*1.5;
+  const w=Math.max(spanW,spanH*cw/ch);MAP.k=Math.max(1,Math.min(200,g.W/w));MAP.cx=(bx[0]+bx[1])/2;MAP.cy=(by[0]+by[1])/2;clampMap()}
+function clampMap(){const g=MAP.geo;MAP.k=Math.max(1,Math.min(200,MAP.k));MAP.cx=Math.max(0,Math.min(g.W,MAP.cx));MAP.cy=Math.max(0,Math.min(g.H,MAP.cy))}
+function initMap(){fitMap();drawMap();drawSel()}
+function drawMap(){const svg=$('#mapSvg');if(!svg)return;const g=MAP.geo,v=mapView();svg.setAttribute('viewBox',`${v.x0} ${v.y0} ${v.w} ${v.h}`);
+  if(!svg._base||svg._geo!==g){svg._geo=g;const have=new Set(S.beers.map(b=>(b.country||'').toUpperCase()));
+    let h='';if(g.items.length)h+=g.items.map(i=>`<path class="country ${have.has(i.code)?'has':''}" d="${i.path}"><title>${esc(countryName(i.code))}</title></path>`).join('');
+    else{for(let lo=-180;lo<=180;lo+=30){const x=g.proj(0,lo)[0];h+=`<line class="grat" x1="${x}" y1="0" x2="${x}" y2="${g.H}"/>`}for(let la=-60;la<=80;la+=20){const y=g.proj(la,0)[1];h+=`<line class="grat" x1="0" y1="${y}" x2="${g.W}" y2="${y}"/>`}}
+    svg.innerHTML=`<g id="mapWorld">${h}</g><g id="mapMk"></g>`;svg._base=true}
+  // marqueurs regroupés selon la distance à l'écran
+  const cell=46,m=new Map();mapPoints().forEach(p=>{const[x,y]=g.proj(p.la,p.lo);const px=(x-v.x0)/v.s,py=(y-v.y0)/v.s;if(px<-60||py<-60||px>v.cw+60||py>v.ch+60)return;
+    const key=Math.floor(px/cell)+'_'+Math.floor(py/cell)+(p.approx?'a':'e');let c=m.get(key);if(!c){c={x:0,y:0,items:[],approx:p.approx};m.set(key,c)}c.x+=x;c.y+=y;c.items.push(p)});
+  MAP.groups=[...m.values()].map(c=>({...c,x:c.x/c.items.length,y:c.y/c.items.length}));
+  const selKey=MAP.sel?MAP.sel.join('|'):'';
+  $('#mapMk').innerHTML=MAP.groups.map((c,i)=>{const n=c.items.length,r=n>1?13+Math.min(10,Math.log2(n)*2.2):9;const ids=c.items.map(p=>p.b.id).sort().join('|');
+    return`<g class="mk ${c.approx?'approx':''} ${ids===selKey?'sel':''}" data-i="${i}" transform="translate(${c.x} ${c.y}) scale(${v.s})"><circle r="${r}"/>${n>1?`<text>${n}</text>`:''}<title>${n>1?n+' bières':esc(c.items[0].b.name)}</title></g>`}).join('')}
+function drawSel(){const el=$('#mapSel');if(!el)return;
+  if(!MAP.sel){el.innerHTML='<p class="muted" style="margin:0;font-size:13.5px">Touche un marqueur pour voir les bières de cet endroit. Glisse pour déplacer la carte, pince ou molette pour zoomer.</p>';return}
+  const list=MAP.sel.map(id=>S.beers.find(b=>b.id===id)).filter(Boolean),apx=list.some(b=>b.lat==null);
+  el.innerHTML=`<section class="panel"><div class="panel-head"><h2>${list.length} bière${list.length>1?'s':''} ici</h2><span class="muted">${apx?'Position approximative (centre du pays)':'Position GPS'}</span></div><div class="list">${sorted(list).map(rowHTML).join('')}</div></section>`}
+function zoomMap(f,cx,cy){const v=mapView(),box=$('#mapBox').getBoundingClientRect();
+  const px=cx==null?v.cw/2:cx-box.left,py=cy==null?v.ch/2:cy-box.top;const mx=v.x0+px*v.s,my=v.y0+py*v.s;
+  MAP.k=Math.max(1,Math.min(200,MAP.k*f));const w=MAP.geo.W/MAP.k,s=w/v.cw,h=w*v.ch/v.cw;MAP.cx=mx-px*s+w/2;MAP.cy=my-py*s+h/2;clampMap();drawMap()}
+(function mapEvents(){const ptr=new Map();let moved=0,pd=0;
+  document.addEventListener('pointerdown',e=>{const box=e.target.closest&&e.target.closest('#mapBox');if(!box||e.target.closest('.mapctl'))return;ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});moved=0;if(ptr.size===2){const[a,b]=[...ptr.values()];pd=Math.hypot(a.x-b.x,a.y-b.y)}$('#mapSvg').classList.add('drag')});
+  document.addEventListener('pointermove',e=>{const p=ptr.get(e.pointerId);if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;
+    if(ptr.size===1){moved+=Math.abs(dx)+Math.abs(dy);if(moved>6){const v=mapView();MAP.cx-=dx*v.s;MAP.cy-=dy*v.s;clampMap();drawMap()}}
+    p.x=e.clientX;p.y=e.clientY;
+    if(ptr.size===2){const[a,b]=[...ptr.values()],d=Math.hypot(a.x-b.x,a.y-b.y);if(pd&&d){zoomMap(d/pd,(a.x+b.x)/2,(a.y+b.y)/2);moved=99}pd=d}});
+  const up=e=>{if(!ptr.has(e.pointerId))return;ptr.delete(e.pointerId);if(ptr.size<2)pd=0;const s=$('#mapSvg');if(s&&!ptr.size)s.classList.remove('drag')};
+  document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up);
+  document.addEventListener('wheel',e=>{if(e.target.closest&&e.target.closest('#mapBox')){e.preventDefault();zoomMap(Math.exp(-e.deltaY*0.0015),e.clientX,e.clientY)}},{passive:false});
+  document.addEventListener('click',e=>{const z=e.target.closest&&e.target.closest('.mapctl [data-z]');
+    if(z){const k=z.dataset.z;if(k==='in')zoomMap(1.6);else if(k==='out')zoomMap(1/1.6);else{fitMap();drawMap()}return}
+    const mk=e.target.closest&&e.target.closest('#mapSvg .mk');if(!mk||moved>6)return;const c=MAP.groups[+mk.dataset.i];if(!c)return;
+    MAP.sel=c.items.map(p=>p.b.id);drawSel();
+    if(c.items.length>1&&MAP.k<150){const same=c.items.every(p=>p.la===c.items[0].la&&p.lo===c.items[0].lo);if(!same){MAP.cx=c.x;MAP.cy=c.y;zoomMap(2.2)}else drawMap()}else drawMap();
+    $('#mapSel').scrollIntoView({behavior:'smooth',block:'nearest'})});
+  window.addEventListener('resize',()=>{if(route()==='carte'&&$('#mapSvg'))drawMap()})})();
 
 /* ---------- achievements view ---------- */
 function renderAch(){const c=counts(S.beers),on=unlockedSet(S.beers);const total=ACH.reduce((s,a)=>s+a.pts,0),got=ACH.filter(a=>on.has(a.id)).reduce((s,a)=>s+a.pts,0);
