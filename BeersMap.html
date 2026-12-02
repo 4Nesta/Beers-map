@@ -136,7 +136,9 @@ select.sel{background:var(--surface);border:1px solid var(--line);border-radius:
 
 /* detail */
 .gallery{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;border-radius:var(--r);min-width:0}
-.gallery .slide{flex:0 0 100%;scroll-snap-align:start;aspect-ratio:4/3;max-width:100%;border-radius:var(--r);border:0;padding:0}
+.gallery{align-items:flex-start}
+.gallery .slide{flex:0 0 100%;scroll-snap-align:start;height:auto;max-width:100%;border-radius:var(--r);border:0;padding:0;background:transparent;display:block}
+.gallery .slide img{width:100%;height:auto;max-height:80vh;object-fit:contain;display:block;margin:0 auto;border-radius:var(--r)}
 .gallery-nav{display:flex;justify-content:center;gap:6px;margin-top:-6px}
 .gallery-nav button{width:8px;height:8px;border-radius:50%;border:0;background:var(--line);padding:0}
 .gallery-nav button[aria-current="true"]{background:var(--accent)}
@@ -636,7 +638,7 @@ function openEditor(b,newPhotos=[],gps=null){
       ${show('brewery')?`<div class="f"><label for="e_brewery">Brasserie</label><input id="e_brewery" name="brewery" list="dlBrew" value="${esc(v.brewery)}" autocomplete="off"></div>`:''}
       ${show('country')?`<div class="f"><label for="e_country">Pays d'origine</label><input id="e_country" name="country" list="dlCountry" value="${esc(countryName(v.country))}" autocomplete="off" placeholder="Choisir ou saisir"></div>`:''}
       ${show('place')?`<div class="f"><label for="e_place">Lieu de dégustation</label><input id="e_place" name="place" list="dlPlace" value="${esc(v.place)}" autocomplete="off" placeholder="Bar, cave, ville…"></div>`:''}
-      <div class="f wide"><label for="e_geo">Position GPS (latitude, longitude)</label><div class="geo"><input id="e_geo" name="geo" inputmode="text" value="${esc(geoText(v))}" autocomplete="off" placeholder="48.85661, 2.35222"><a class="btn" id="geoLink" target="_blank" rel="noopener" hidden>Voir sur la carte ${ic('ext')}</a><button type="button" class="btn" id="geoPhoto" data-e="geophoto" hidden>${ic('camera')} Utiliser le GPS de la photo</button><button type="button" class="btn ghost" data-e="geoclear">Effacer</button></div><span class="hint" id="geoHint"></span></div>
+      <div class="f wide"><label for="e_geo">Position GPS (latitude, longitude)</label><div class="geo"><input id="e_geo" name="geo" inputmode="text" value="${esc(geoText(v))}" autocomplete="off" placeholder="48.85661, 2.35222"><a class="btn" id="geoLink" target="_blank" rel="noopener" hidden>Voir sur la carte ${ic('ext')}</a><button type="button" class="btn" id="geoHere" data-e="geohere">${ic('pin')} Ma position</button><button type="button" class="btn" id="geoPhoto" data-e="geophoto" hidden>${ic('camera')} Utiliser le GPS de la photo</button><button type="button" class="btn ghost" data-e="geoclear">Effacer</button></div><span class="hint" id="geoHint"></span></div>
       ${show('date')?`<div class="f"><label for="e_date">Date de dégustation</label><input id="e_date" name="date" type="date" value="${esc(v.date||'')}" max="${today()}"></div>`:''}
       ${show('size')?`<div class="f"><label for="e_size">Contenance</label><input id="e_size" name="size" list="dlSize" value="${esc(v.size)}" autocomplete="off" placeholder="33 cl"></div>`:''}
       ${show('abv')?`<div class="f"><label for="e_abv">Alcool</label><div class="unit"><input id="e_abv" name="abv" inputmode="decimal" value="${val(v.abv)}" placeholder="5,5"><span>% vol.</span></div></div>`:''}
@@ -684,6 +686,14 @@ $('#editor').addEventListener('click',async e=>{if(!ED)return;
   if(b.dataset.e==='close')tryCloseEditor();else if(b.dataset.e==='save')saveEditor();
   else if(b.dataset.e==='geoclear'){$('#e_geo').value='';ED.dirty=true;updGeo()}
   else if(b.dataset.e==='geophoto'){applyPhotoGps(ED.photoGps,false)}
+  else if(b.dataset.e==='geohere'){
+    if(!navigator.geolocation){toast("La géolocalisation n'est pas disponible sur cet appareil");return}
+    b.disabled=true;const old=b.innerHTML;b.textContent='Localisation…';
+    navigator.geolocation.getCurrentPosition(pos=>{b.disabled=false;b.innerHTML=old;if(!ED)return;
+      const g={lat:+pos.coords.latitude.toFixed(6),lng:+pos.coords.longitude.toFixed(6)};
+      $('#e_geo').value=geoText(g);ED.dirty=true;updGeo();toast('Position actuelle ajoutée'+(pos.coords.accuracy?' (±'+Math.round(pos.coords.accuracy)+' m)':''))},
+    err=>{b.disabled=false;b.innerHTML=old;toast(err&&err.code===1?"Accès à la position refusé. Autorise la localisation pour ce site dans ton navigateur.":"Position introuvable. Réessaie en extérieur ou vérifie la localisation de l'appareil.")},
+    {enableHighAccuracy:true,timeout:15000,maximumAge:30000})}
   else if(b.dataset.e==='unrate'){ED.rating=null;ED.dirty=true;$('#e_rating').value=0;$('#rateStars').style.setProperty('--r','0%');$('#rateVal').textContent='Non notée'}});
 /* ---------- recadrage ---------- */
 let CR=null;
