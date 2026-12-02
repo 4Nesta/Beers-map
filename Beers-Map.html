@@ -161,7 +161,7 @@ select.sel{background:var(--surface);border:1px solid var(--line);border-radius:
 .slot.add:hover{border-color:var(--accent);color:var(--accent)}
 .slot img{width:100%;height:100%;object-fit:cover}
 .slot .tools{position:absolute;inset:auto 0 0 0;display:flex;justify-content:space-around;background:linear-gradient(transparent,rgba(0,0,0,.65));padding:14px 2px 3px}
-.slot .tools button{background:none;border:0;color:#fff;width:30px;height:30px;display:grid;place-items:center;border-radius:8px}
+.slot .tools button{background:none;border:0;color:#fff;flex:1;min-width:0;height:30px;display:grid;place-items:center;border-radius:8px}
 .slot .tools .ic{width:17px;height:17px}
 .slot .main{position:absolute;top:6px;left:6px;font:600 10px var(--mono);text-transform:uppercase;background:var(--accent);color:var(--accent-ink);padding:2px 6px;border-radius:5px}
 .form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 14px}
@@ -196,6 +196,26 @@ select.sel{background:var(--surface);border:1px solid var(--line);border-radius:
 .viewer .vimg{display:grid;min-height:0;padding:0 8px}
 .viewer .vnav{display:flex;justify-content:center;gap:24px;padding:10px}
 
+/* cropper */
+.cropper{position:fixed;inset:0;z-index:80;background:#0B0A08;color:#F3EFE6;display:grid;grid-template-rows:auto 1fr auto;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+.cropper .cbar{display:flex;align-items:center;gap:8px;padding:8px max(12px,env(safe-area-inset-left,0px));flex-wrap:wrap}
+.cropper .cbar h2{font-size:16px;margin-right:auto}
+.cropper .btn{background:rgba(255,255,255,.1);border-color:transparent;color:#F3EFE6}
+.cropper .btn[aria-pressed="true"]{background:#F3EFE6;color:#14130F}
+.cropper .btn.primary{background:var(--accent);color:var(--accent-ink)}
+.cstage{min-height:0;display:grid;place-items:center;padding:8px 16px;overflow:hidden}
+.cbox{position:relative;touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden}
+.cbox img{width:100%;height:100%;display:block;pointer-events:none}
+.crect{position:absolute;box-shadow:0 0 0 9999px rgba(0,0,0,.6);outline:2px solid #fff;cursor:move;touch-action:none;background:
+ linear-gradient(rgba(255,255,255,.35),rgba(255,255,255,.35)) 33.33% 0/1px 100% no-repeat,linear-gradient(rgba(255,255,255,.35),rgba(255,255,255,.35)) 66.66% 0/1px 100% no-repeat,
+ linear-gradient(rgba(255,255,255,.35),rgba(255,255,255,.35)) 0 33.33%/100% 1px no-repeat,linear-gradient(rgba(255,255,255,.35),rgba(255,255,255,.35)) 0 66.66%/100% 1px no-repeat}
+.crect i{position:absolute;width:30px;height:30px;touch-action:none}
+.crect i::after{content:"";position:absolute;width:14px;height:14px;background:#fff;border-radius:3px;box-shadow:0 0 0 1px rgba(0,0,0,.4)}
+.crect i[data-h="nw"]{left:-15px;top:-15px;cursor:nwse-resize}.crect i[data-h="nw"]::after{left:8px;top:8px}
+.crect i[data-h="ne"]{right:-15px;top:-15px;cursor:nesw-resize}.crect i[data-h="ne"]::after{right:8px;top:8px}
+.crect i[data-h="sw"]{left:-15px;bottom:-15px;cursor:nesw-resize}.crect i[data-h="sw"]::after{left:8px;bottom:8px}
+.crect i[data-h="se"]{right:-15px;bottom:-15px;cursor:nwse-resize}.crect i[data-h="se"]::after{right:8px;bottom:8px}
+.cfoot{padding:8px max(12px,env(safe-area-inset-left,0px)) 12px;font-size:13px;color:#A49E90;text-align:center}
 /* dialog + toast */
 .dlg{position:fixed;inset:0;z-index:90;background:var(--scrim);display:grid;place-items:center;padding:20px}
 .dlg-box{background:var(--surface);border-radius:18px;padding:22px;max-width:420px;width:100%;display:grid;gap:10px;box-shadow:0 30px 60px -20px rgba(0,0,0,.5)}
@@ -294,6 +314,7 @@ select.sel{background:var(--surface);border:1px solid var(--line);border-radius:
 <section class="sheet" id="detail" hidden aria-label="Fiche bière"></section>
 <section class="sheet ed" id="editor" hidden aria-label="Édition"></section>
 <div class="viewer" id="viewer" hidden></div>
+<div class="cropper" id="cropper" hidden></div>
 <div class="dlg" id="dlg" hidden></div>
 <div class="toast" id="toast" aria-live="polite"></div>
 
@@ -336,6 +357,7 @@ const P={
  star:'<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
  download:'<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>', upload:'<path d="M12 20V9M7 14l5-5 5 5M5 4h14"/>',
  ext:'<path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/>', check:'<path d="M5 12l5 5 9-10"/>',
+ crop:'<path d="M6 2v14a2 2 0 0 0 2 2h14M2 6h14a2 2 0 0 1 2 2v14"/>',
  pin:'<path d="M12 21s7-6.2 7-11a7 7 0 0 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/>', plus2:'<path d="M12 5v14M5 12h14"/>', minus:'<path d="M5 12h14"/>', fit:'<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>'
 };
 const ic=(n,cls='')=>`<svg class="ic ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]}</svg>`;
@@ -391,7 +413,7 @@ const metaGet=k=>store.db?tx('meta','readonly',s=>s.get(k)):Promise.resolve(stor
 const metaSet=(k,v)=>store.db?tx('meta','readwrite',s=>s.put(v,k)):(store.mem.meta.set(k,v),Promise.resolve());
 
 /* ---------- state ---------- */
-const S={beers:[],settings:{country:'FR',currency:'EUR',quality:'mid',hidden:[],view:'list',sort:'date-desc'},q:'',lastBackup:null,installed:null,calMonth:null,calDay:null,demoChecked:false};
+const S={beers:[],settings:{country:'FR',currency:'EUR',quality:'mid',theme:'system',hidden:[],view:'list',sort:'date-desc'},q:'',lastBackup:null,installed:null,calMonth:null,calDay:null,demoChecked:false};
 const urls=new WeakMap();
 const urlOf=b=>{if(!(b instanceof Blob))return'';let u=urls.get(b);if(!u){u=URL.createObjectURL(b);urls.set(b,u)}return u};
 
@@ -431,7 +453,8 @@ function medalSVG(on){return `<svg class="medal" viewBox="0 0 44 44" aria-hidden
 const VIEWS=[['collection','Collection','glass'],['carte','Carte','pin'],['stats','Statistiques','chart'],['succes','Succès','trophy'],['reglages','Réglages','sliders']];
 const route=()=>{const h=location.hash.slice(1);return VIEWS.some(v=>v[0]===h)?h:'collection'};
 function renderTabs(){const r=route();$('#tabs').innerHTML=VIEWS.map(([id,l,i])=>`<a href="#${id}" ${id===r?'aria-current="page"':''}>${ic(i)}<span>${l}</span></a>`).join('')}
-function render(){renderTabs();const r=route();$('#searchBox').hidden=r!=='collection';
+function applyTheme(){const t=S.settings.theme,r=document.documentElement;if(t==='light'||t==='dark')r.setAttribute('data-theme',t);else r.removeAttribute('data-theme')}
+function render(){applyTheme();renderTabs();const r=route();$('#searchBox').hidden=r!=='collection';
   ({collection:renderCollection,carte:renderMap,stats:renderStats,succes:renderAch,reglages:renderSettings})[r]()}
 window.addEventListener('hashchange',()=>{closeSheets();render();scrollTo(0,0)});
 
@@ -446,7 +469,8 @@ function sorted(list){const s=S.settings.sort,a=[...list];
   return a}
 function filtered(){const q=norm(S.q).trim();if(!q)return S.beers;const words=q.split(/\s+/);
   return S.beers.filter(b=>{const hay=norm([b.name,b.brewery,b.style,countryName(b.country),b.place,b.notes,b.size].join(' '));return words.every(w=>hay.includes(w))})}
-const thumbHTML=b=>`<div class="thumb">${b.photos?.length?`<img src="${urlOf(b.photos[0])}" alt="" loading="lazy">`:glassSVG(b.ebc)}</div>`;
+const cropStyle=r=>r?`style="object-view-box:inset(${(r.y*100).toFixed(2)}% ${((1-r.x-r.w)*100).toFixed(2)}% ${((1-r.y-r.h)*100).toFixed(2)}% ${(r.x*100).toFixed(2)}%)"`:'';
+const thumbHTML=b=>`<div class="thumb">${b.photos?.length?`<img src="${urlOf(b.photos[0])}" alt="" loading="lazy" ${cropStyle(b.crops&&b.crops[0])}>`:glassSVG(b.ebc)}</div>`;
 const subOf=b=>[b.brewery,b.style].filter(Boolean).join(' · ');
 const demoTag=b=>b.demo?'<span class="tag-demo">exemple</span>':'';
 function rowHTML(b){return `<button class="row" data-open="${esc(b.id)}">${thumbHTML(b)}<div class="meta"><h3>${esc(b.name)}</h3><div class="sub">${esc(subOf(b))||'&nbsp;'}</div><div class="sub">${flag(b.country)} ${esc(countryName(b.country))}${b.abv!=null?` · <span class="num">${fmtNum(b.abv)} %</span>`:''}</div></div><div class="side">${demoTag(b)}${starsHTML(b.rating)}<span>${b.date?new Date(b.date+'T00:00').toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'2-digit'}):''}</span></div></button>`}
@@ -544,8 +568,6 @@ function openDetail(id){const b=S.beers.find(x=>x.id===id);if(!b)return;CUR=id;c
     ${rel.length?`<div><div class="eyebrow" style="margin-bottom:10px">Même brasserie · ${rel.length}</div><div class="hscroll">${rel.map(cardHTML).join('')}</div></div>`:''}
     <div><div class="eyebrow" style="margin-bottom:10px">Chercher en ligne</div><div class="links">
       <a class="btn" href="https://www.google.com/search?q=${qs}" target="_blank" rel="noopener">Google ${ic('ext')}</a>
-      <a class="btn" href="https://www.ratebeer.com/search?q=${qs}" target="_blank" rel="noopener">RateBeer ${ic('ext')}</a>
-      <a class="btn" href="https://www.beeradvocate.com/search/?q=${qs}" target="_blank" rel="noopener">BeerAdvocate ${ic('ext')}</a>
       <a class="btn" href="https://untappd.com/search?q=${qs}" target="_blank" rel="noopener">Untappd ${ic('ext')}</a></div></div>
   </div>`;
   el.hidden=false;el.scrollTop=0;lockScroll();
@@ -575,6 +597,7 @@ function stepViewer(d){if(!VW)return;VW.i=(VW.i+d+VW.photos.length)%VW.photos.le
 $('#viewer').addEventListener('click',e=>{const v=e.target.closest('[data-v]');if(!v){if(e.target.classList.contains('vimg')){$('#viewer').hidden=true;VW=null;lockScroll()}return}
   if(v.dataset.v==='close'){$('#viewer').hidden=true;VW=null;lockScroll()}else stepViewer(v.dataset.v==='next'?1:-1)});
 document.addEventListener('keydown',e=>{if(!$('#dlg').hidden)return;
+  if(!$('#cropper').hidden){if(e.key==='Escape')closeCrop();return}
   if(!$('#viewer').hidden){if(e.key==='ArrowRight')stepViewer(1);else if(e.key==='ArrowLeft')stepViewer(-1);else if(e.key==='Escape'){$('#viewer').hidden=true;VW=null;lockScroll()}return}
   if(e.key==='Escape'){if(!$('#editor').hidden)tryCloseEditor();else if(!$('#detail').hidden){$('#detail').hidden=true;CUR=null;lockScroll()}}});
 let tx0=null;$('#viewer').addEventListener('touchstart',e=>{tx0=e.touches[0].clientX},{passive:true});
@@ -587,6 +610,7 @@ const dl=(id,arr)=>`<datalist id="${id}">${arr.map(v=>`<option value="${esc(v)}"
 function openEditor(b,newPhotos=[],gps=null){
   const isNew=!b;const v=b?{...b}:{name:'',rating:null,style:'',brewery:'',country:S.settings.country||'',place:'',date:today(),size:'',abv:null,ibu:null,ebc:null,blg:null,price:null,currency:S.settings.currency||'EUR',notes:''};
   ED={id:b?.id||null,orig:b,photos:[...(b?.photos||[]),...newPhotos].slice(0,4),rating:v.rating,dirty:newPhotos.length>0,photoGps:gps};
+  ED.crops=ED.photos.map((_,i)=>(b&&b.crops&&b.crops[i])||null);
   const hid=new Set(S.settings.hidden);const show=k=>!hid.has(k);
   const val=x=>x==null?'':esc(String(x).replace('.',','));
   const el=$('#editor');
@@ -632,22 +656,61 @@ function applyPhotoGps(g,auto){ED.photoGps=g;const inp=$('#e_geo');
   else if(!auto){inp.value=geoText(g);ED.dirty=true}
   updGeo()}
 function drawEdPhotos(){const box=$('#edPhotos');if(!box)return;let h='';
-  ED.photos.forEach((p,i)=>{h+=`<div class="slot"><img src="${urlOf(p)}" alt="Photo ${i+1}">${i===0?'<span class="main">Principale</span>':''}<div class="tools"><button type="button" data-p="rot" data-i="${i}" aria-label="Pivoter la photo ${i+1}">${ic('rotate')}</button>${i>0?`<button type="button" data-p="main" data-i="${i}" aria-label="Mettre la photo ${i+1} en principale">${ic('star')}</button>`:''}<button type="button" data-p="del" data-i="${i}" aria-label="Retirer la photo ${i+1}">${ic('trash')}</button></div></div>`});
+  ED.photos.forEach((p,i)=>{h+=`<div class="slot"><img src="${urlOf(p)}" alt="Photo ${i+1}" ${cropStyle(ED.crops[i])}>${i===0?'<span class="main">Principale</span>':''}<div class="tools"><button type="button" data-p="crop" data-i="${i}" aria-label="Recadrer la photo ${i+1}" title="Recadrer">${ic('crop')}</button><button type="button" data-p="rot" data-i="${i}" aria-label="Pivoter la photo ${i+1}">${ic('rotate')}</button>${i>0?`<button type="button" data-p="main" data-i="${i}" aria-label="Mettre la photo ${i+1} en principale">${ic('star')}</button>`:''}<button type="button" data-p="del" data-i="${i}" aria-label="Retirer la photo ${i+1}">${ic('trash')}</button></div></div>`});
   if(ED.photos.length<4){h+=`<button type="button" class="slot add" data-p="cam" aria-label="Prendre une photo">${ic('camera')}</button>`;if(ED.photos.length<3)h+=`<button type="button" class="slot add" data-p="pick" aria-label="Ajouter depuis la galerie">${ic('image')}</button>`}
   box.innerHTML=h}
-function addPhotos(blobs,gps=null){if(gps)applyPhotoGps(gps,true);const room=4-ED.photos.length;if(blobs.length>room)toast('4 photos maximum par bière');ED.photos.push(...blobs.slice(0,room));ED.dirty=true;drawEdPhotos()}
+function addPhotos(blobs,gps=null){if(gps)applyPhotoGps(gps,true);const room=4-ED.photos.length;if(blobs.length>room)toast('4 photos maximum par bière');ED.photos.push(...blobs.slice(0,room));blobs.slice(0,room).forEach(()=>ED.crops.push(null));ED.dirty=true;drawEdPhotos()}
 $('#editor').addEventListener('click',async e=>{if(!ED)return;
   const p=e.target.closest('[data-p]');if(p){const k=p.dataset.p,i=+p.dataset.i;
     if(k==='cam'||k==='pick'){pendingStart=null;(k==='cam'?$('#cam'):$('#pick')).click()}
-    else if(k==='del'){ED.photos.splice(i,1);ED.dirty=true;drawEdPhotos()}
-    else if(k==='main'){const[x]=ED.photos.splice(i,1);ED.photos.unshift(x);ED.dirty=true;drawEdPhotos()}
-    else if(k==='rot'){const nb=await processImage(ED.photos[i],90);if(nb){ED.photos[i]=nb;ED.dirty=true;drawEdPhotos()}}
+    else if(k==='del'){ED.photos.splice(i,1);ED.crops.splice(i,1);ED.dirty=true;drawEdPhotos()}
+    else if(k==='main'){const[x]=ED.photos.splice(i,1);ED.photos.unshift(x);const[cx]=ED.crops.splice(i,1);ED.crops.unshift(cx);ED.dirty=true;drawEdPhotos()}
+    else if(k==='crop')openCrop(i);
+    else if(k==='rot'){const nb=await processImage(ED.photos[i],90);if(nb){ED.photos[i]=nb;ED.crops[i]=null;ED.dirty=true;drawEdPhotos()}}
     return}
   const b=e.target.closest('[data-e]');if(!b)return;
   if(b.dataset.e==='close')tryCloseEditor();else if(b.dataset.e==='save')saveEditor();
   else if(b.dataset.e==='geoclear'){$('#e_geo').value='';ED.dirty=true;updGeo()}
   else if(b.dataset.e==='geophoto'){applyPhotoGps(ED.photoGps,false)}
   else if(b.dataset.e==='unrate'){ED.rating=null;ED.dirty=true;$('#e_rating').value=0;$('#rateStars').style.setProperty('--r','0%');$('#rateVal').textContent='Non notée'}});
+/* ---------- recadrage ---------- */
+let CR=null;
+const CRATIOS=[['free','Libre',0],['sq','Carré',1],['43','4:3',4/3],['34','3:4',3/4],['169','16:9',16/9]];
+async function openCrop(i){const blob=ED.photos[i];let im;try{im=await loadImg(urlOf(blob))}catch(e){toast("Impossible d'ouvrir cette photo.");return}
+  CR={i,blob,nw:im.naturalWidth,nh:im.naturalHeight,key:'sq',r:null,dw:0,dh:0};
+  $('#cropper').innerHTML=`<div class="cbar"><h2>Recadrer la photo ${i+1}</h2>${CRATIOS.map(([k,l])=>`<button class="btn" data-ca="${k}" aria-pressed="${k===CR.key}">${l}</button>`).join('')}</div>
+   <div class="cstage" id="cstage"><div class="cbox" id="cbox"><img src="${urlOf(blob)}" alt=""><div class="crect" id="crect"><i data-h="nw"></i><i data-h="ne"></i><i data-h="sw"></i><i data-h="se"></i></div></div></div>
+   <div><div class="cfoot">Déplace le cadre ou tire sur les coins. La photo d'origine n'est pas modifiée : le cadre sert à l'afficher dans la collection.</div><div class="cbar" style="justify-content:flex-end"><button class="btn" data-cx="reset">Réinitialiser</button><button class="btn" data-cx="cancel">Annuler</button><button class="btn primary" data-cx="ok">${ic('check')} Appliquer</button></div></div>`;
+  $('#cropper').hidden=false;layoutCrop();
+  if(ED.crops[i]){CR.key='free';CR.r={...ED.crops[i]};$$('[data-ca]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.ca==='free'));paintCrop()}else setCropRatio('sq')}
+function closeCrop(){$('#cropper').hidden=true;$('#cropper').innerHTML='';CR=null}
+function layoutCrop(){if(!CR)return;const st=$('#cstage'),sw=st.clientWidth-32,sh=st.clientHeight-16,sc=Math.min(sw/CR.nw,sh/CR.nh);CR.dw=Math.max(40,CR.nw*sc);CR.dh=Math.max(40,CR.nh*sc);
+  const bx=$('#cbox');bx.style.width=CR.dw+'px';bx.style.height=CR.dh+'px';paintCrop()}
+function paintCrop(){if(!CR||!CR.r)return;const r=CR.r,el=$('#crect');el.style.left=r.x*CR.dw+'px';el.style.top=r.y*CR.dh+'px';el.style.width=r.w*CR.dw+'px';el.style.height=r.h*CR.dh+'px'}
+function setCropRatio(k){CR.key=k;const ratio=CRATIOS.find(x=>x[0]===k)[2];$$('[data-ca]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.ca===k));
+  let w=CR.dw*.9,h=CR.dh*.9;if(ratio){if(w/h>ratio)w=h*ratio;else h=w/ratio}
+  CR.r={x:(CR.dw-w)/2/CR.dw,y:(CR.dh-h)/2/CR.dh,w:w/CR.dw,h:h/CR.dh};paintCrop()}
+(function cropEvents(){let drag=null;
+  const pt=e=>{const b=$('#cbox').getBoundingClientRect();return{x:Math.max(0,Math.min(CR.dw,e.clientX-b.left)),y:Math.max(0,Math.min(CR.dh,e.clientY-b.top))}};
+  document.addEventListener('pointerdown',e=>{if(!CR||!e.target.closest('#cbox'))return;const h=e.target.closest('[data-h]'),rc=e.target.closest('#crect');if(!rc)return;
+    const r=CR.r,L=r.x*CR.dw,T=r.y*CR.dh,R=L+r.w*CR.dw,B=T+r.h*CR.dh;e.preventDefault();
+    if(h){const k=h.dataset.h;drag={t:'size',ax:k.includes('w')?R:L,ay:k.includes('n')?B:T}}else{const p=pt(e);drag={t:'move',ox:p.x-L,oy:p.y-T,w:R-L,h:B-T}}
+    try{e.target.setPointerCapture(e.pointerId)}catch(_){}});
+  document.addEventListener('pointermove',e=>{if(!CR||!drag)return;const p=pt(e),ratio=CRATIOS.find(x=>x[0]===CR.key)[2];let L,T,W,H;
+    if(drag.t==='move'){W=drag.w;H=drag.h;L=Math.max(0,Math.min(CR.dw-W,p.x-drag.ox));T=Math.max(0,Math.min(CR.dh-H,p.y-drag.oy))}
+    else{const right=p.x>=drag.ax,down=p.y>=drag.ay,availX=right?CR.dw-drag.ax:drag.ax,availY=down?CR.dh-drag.ay:drag.ay;let w=Math.abs(p.x-drag.ax),h=Math.abs(p.y-drag.ay);
+      if(ratio){w=Math.max(w,h*ratio);w=Math.min(w,availX,availY*ratio);h=w/ratio}
+      w=Math.max(w,30);h=Math.max(h,ratio?30/ratio:30);if(ratio&&h<30){h=30;w=30*ratio}
+      W=Math.min(w,availX);H=Math.min(h,availY);if(ratio&&W/H!==ratio){const f=Math.min(W,H*ratio);W=f;H=f/ratio}
+      L=right?drag.ax:drag.ax-W;T=down?drag.ay:drag.ay-H}
+    CR.r={x:L/CR.dw,y:T/CR.dh,w:W/CR.dw,h:H/CR.dh};paintCrop()});
+  const end=()=>{drag=null};document.addEventListener('pointerup',end);document.addEventListener('pointercancel',end);
+  document.addEventListener('click',async e=>{if(!CR)return;const a=e.target.closest('[data-ca]'),x=e.target.closest('[data-cx]');
+    if(a)setCropRatio(a.dataset.ca);else if(x){if(x.dataset.cx==='cancel')closeCrop();else if(x.dataset.cx==='reset'){if(ED){ED.crops[CR.i]=null;ED.dirty=true;drawEdPhotos()}closeCrop();toast('Cadrage retiré')}else applyCrop()}});
+  window.addEventListener('resize',()=>{if(CR)layoutCrop()})})();
+function applyCrop(){const{i,r}=CR;const q=v=>+Math.max(0,Math.min(1,v)).toFixed(4);
+  const full=r.x<=.001&&r.y<=.001&&r.w>=.998&&r.h>=.998;
+  if(ED){ED.crops[i]=full?null:{x:q(r.x),y:q(r.y),w:q(r.w),h:q(r.h)};ED.dirty=true;drawEdPhotos()}closeCrop();toast(full?'Cadrage retiré':'Cadrage enregistré pour la collection')}
 async function tryCloseEditor(){if(ED?.dirty&&!(await ask({title:'Quitter sans enregistrer ?',text:'Les modifications de cette fiche seront perdues.',ok:'Quitter',cancel:'Continuer la saisie',danger:true})))return;
   $('#editor').hidden=true;ED=null;lockScroll()}
 async function saveEditor(){
@@ -663,7 +726,7 @@ async function saveEditor(){
     date:keep('date',g('e_date')),size:keep('size',g('e_size')),
     abv:$('#e_abv')?toNum(g('e_abv')):keep('abv'),ibu:$('#e_ibu')?toNum(g('e_ibu')):keep('ibu'),blg:$('#e_blg')?toNum(g('e_blg')):keep('blg'),
     ebc:$('#e_ebc')?toNum(g('e_ebc')):keep('ebc'),price:$('#e_price')?toNum(g('e_price')):keep('price'),currency:keep('currency',g('e_cur')),
-    notes:keep('notes',$('#e_notes')?$('#e_notes').value.trim():undefined),photos:ED.photos,lat:geo?geo.lat:null,lng:geo?geo.lng:null,updated:Date.now()};
+    notes:keep('notes',$('#e_notes')?$('#e_notes').value.trim():undefined),photos:ED.photos,crops:ED.crops.slice(0,ED.photos.length),lat:geo?geo.lat:null,lng:geo?geo.lng:null,updated:Date.now()};
   delete b.demo;
   const before=unlockedSet(S.beers),wasFirst=!S.beers.some(x=>!x.demo);
   try{await dbPut(b)}catch(err){toast("L'enregistrement a échoué. L'espace de stockage du navigateur est peut-être plein : baisse la qualité des photos dans Réglages.");return}
@@ -855,6 +918,9 @@ async function saveSettings(){try{await metaSet('settings',S.settings)}catch(e){
 async function storageInfo(){try{const e=await navigator.storage.estimate();return e}catch(e){return null}}
 function renderSettings(){const st=S.settings,hid=new Set(st.hidden);const nPh=S.beers.reduce((s,b)=>s+(b.photos?.length||0),0);
   $('#main').innerHTML=`<div class="view">
+    <section class="panel set"><h2>Apparence</h2>
+      <div class="setrow"><div><b>Thème</b><p>« Système » suit le réglage clair ou sombre de ton appareil.</p></div><div class="qual">${[['system','Système'],['light','Clair'],['dark','Sombre']].map(([k,l])=>`<label><input type="radio" name="s_theme" value="${k}" ${(st.theme||'system')===k?'checked':''}> ${l}</label>`).join('')}</div></div>
+    </section>
     <section class="panel set"><h2>Saisie</h2>
       <div class="setrow"><div><b>Pays par défaut</b><p>Proposé pour chaque nouvelle bière.</p></div><select class="sel" id="s_country"><option value="">Aucun</option>${COUNTRIES.filter(c=>c.cont!=='AQ').map(c=>`<option value="${c.code}" ${st.country===c.code?'selected':''}>${esc(c.name)}</option>`).join('')}</select></div>
       <div class="setrow"><div><b>Devise par défaut</b></div><select class="sel" id="s_cur">${distinct('currency',DEF_CUR).map(c=>`<option ${st.currency===c?'selected':''}>${esc(c)}</option>`).join('')}</select></div>
@@ -876,6 +942,7 @@ function renderSettings(){const st=S.settings,hid=new Set(st.hidden);const nPh=S
   </div>`;
   $('#s_country').onchange=e=>{st.country=e.target.value;saveSettings()};
   $('#s_cur').onchange=e=>{st.currency=e.target.value;saveSettings()};
+  $$('[name=s_theme]').forEach(r=>r.onchange=()=>{st.theme=r.value;applyTheme();saveSettings()});
   $$('[name=s_q]').forEach(r=>r.onchange=()=>{st.quality=r.value;saveSettings();toast('Qualité appliquée aux prochaines photos')});
   $$('[data-field]').forEach(cb=>cb.onchange=()=>{const s=new Set(st.hidden);cb.checked?s.delete(cb.dataset.field):s.add(cb.dataset.field);st.hidden=[...s];saveSettings()});
   $('#s_export').onclick=exportJSON;$('#s_csv').onclick=exportCSV;$('#s_import').onclick=()=>$('#importFile').click();
