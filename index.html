@@ -141,6 +141,13 @@ select.sel{background:var(--surface);border:1px solid var(--line);border-radius:
 .dupitem .acts .btn{padding:6px 10px;font-size:13px}
 .dupchip{display:inline-block;font-size:11.5px;font-weight:600;border-radius:99px;padding:1px 8px;background:var(--surface-2);color:var(--muted);margin-right:6px}
 .dupchip.l3{background:var(--accent);color:var(--accent-ink)}.dupchip.l2{background:var(--accent-soft);color:var(--accent)}
+.utt textarea{width:100%;min-height:110px;resize:vertical;border:1px dashed var(--accent);border-radius:10px;background:var(--surface);color:var(--fg);padding:8px 10px;font:inherit;font-size:13px}
+.utt ol{margin:0;padding-left:20px;display:grid;gap:6px;color:var(--fg)}
+.utt table{width:100%;border-collapse:collapse}.utt td{padding:8px 4px;border-top:1px solid var(--line);vertical-align:top;font-size:14px}.utt td:first-child{font-weight:600;width:86px;white-space:nowrap}
+.utt .old{display:block;color:var(--muted);font-size:12.5px}.utt .nw{color:var(--accent);font-weight:600}.utt .skip{color:var(--muted);font-style:italic}
+.utt .pick{background:var(--accent-soft);border-radius:10px;padding:10px 12px;display:grid;gap:2px}
+.utt .warn{color:var(--danger);font-size:13px;margin:0}
+.utt label.ck{display:flex;gap:8px;align-items:flex-start;cursor:pointer}.utt label.ck input{margin-top:3px}
 .dupnote{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13.5px;margin:0}
 .sheet-bar{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line)}
 .sheet-bar .wrap{display:flex;align-items:center;gap:6px;padding-block:8px}
@@ -592,6 +599,57 @@ document.addEventListener('click',async e=>{
   const dig=e.target.closest('[data-dups-ignore]');if(dig){const g=$('#dups')._groups[+dig.dataset.dupsIgnore];if(!g)return;const k=[];for(let i=0;i<g.ids.length;i++)for(let j=i+1;j<g.ids.length;j++)k.push(dupPair(g.ids[i],g.ids[j]));await dupHide(k);toast('Alerte masquée');openDups()}
 });
 
+
+/* ---------- Compléter depuis Untappd (texte collé par l'utilisateur) ---------- */
+function parseUntappd(text){
+  const L=String(text||'').replace(/\r/g,'').split('\n').map(x=>x.replace(/\s+/g,' ').trim()).filter(Boolean);
+  const out={name:'',brewery:'',style:'',abv:null,ibu:null,ibuNA:false,abvNA:false,ok:false};
+  const joined=L.join('\n');
+  let m=joined.match(/(\d+(?:[.,]\d+)?)\s*%\s*ABV/i);if(m)out.abv=+m[1].replace(',','.');else if(/N\/A\s*ABV/i.test(joined))out.abvNA=true;
+  m=joined.match(/(\d+(?:[.,]\d+)?)\s*IBU/i);if(m)out.ibu=Math.round(+m[1].replace(',','.'));else if(/N\/A\s*IBU/i.test(joined))out.ibuNA=true;
+  /* en-tête : nom, [Vintage…], brasserie, style, puis Total/Unique/Monthly/You ou la ligne ABV */
+  let a=L.findIndex(x=>/^(Total|Unique|Monthly|You)\b/i.test(x));if(a<0)a=L.findIndex(x=>/(%\s*ABV|N\/A\s*ABV|IBU)/i.test(x));
+  if(a>=3){out.style=L[a-1];out.brewery=L[a-2];let i=a-3;while(i>0&&/^(vintage of|other vintages|collaboration)/i.test(L[i]))i--;out.name=L[i]}
+  out.ok=!!(out.name&&(out.abv!=null||out.ibu!=null||out.style));return out}
+function openUntappd(){
+  const d=$('#dlg'),name=($('#e_name')?.value||'').trim(),br=($('#e_brewery')?.value||'').trim();
+  if(!name){toast("Saisis d'abord le nom de la bière.");$('#e_name')?.focus();return}
+  const url='https://untappd.com/search?q='+encodeURIComponent((name+' '+br).trim());
+  const close=()=>{d.hidden=true;d.innerHTML='';document.removeEventListener('keydown',kk)},kk=e=>{if(e.key==='Escape')close()};document.addEventListener('keydown',kk);
+  const step1=(msg)=>{d.innerHTML=`<div class="dlg-box utt" role="dialog" aria-modal="true"><h3>Compléter depuis Untappd</h3>
+    <ol><li>Ouvre la recherche Untappd pour « ${esc(name)} » :<br><a class="btn primary" style="margin-top:6px;display:inline-flex" href="${esc(url)}" target="_blank" rel="noopener">Ouvrir Untappd ${ic('ext')}</a></li>
+    <li>Choisis la bonne bière dans la liste.</li><li>Sur sa page : <b>Tout sélectionner</b>, puis <b>Copier</b>.</li><li>Colle le texte ici :</li></ol>
+    <textarea id="uttTxt" placeholder="Colle ici le texte de la page Untappd…" aria-label="Texte de la page Untappd"></textarea>
+    ${msg?`<p class="warn">${esc(msg)}</p>`:''}
+    <p class="hint" style="margin:0">Le texte reste dans ton navigateur : rien n'est envoyé.</p>
+    <div class="dlg-actions"><button class="btn ghost" id="uttNo">Annuler</button><button class="btn" id="uttPaste">Coller</button><button class="btn primary" id="uttGo">Analyser</button></div></div>`;
+    d.hidden=false;$('#uttNo').onclick=close;d.onclick=e=>{if(e.target===d)close()};
+    $('#uttPaste').onclick=async()=>{try{$('#uttTxt').value=await navigator.clipboard.readText()}catch(e){toast("Impossible de lire le presse-papiers ici : colle avec un appui long ou Ctrl+V.")}};
+    $('#uttGo').onclick=()=>{const r=parseUntappd($('#uttTxt').value);if(!r.ok)step1("Je n'ai pas reconnu une page de bière Untappd. Vérifie que tu as copié toute la page d'une bière, pas la liste de résultats.");else step2(r)}};
+  const step2=r=>{
+    const cur={style:$('#e_style'),brewery:$('#e_brewery'),abv:$('#e_abv'),ibu:$('#e_ibu')};
+    const rows=[['style','Style',r.style||null,r.style?null:'non trouvé'],['brewery','Brasserie',r.brewery||null,r.brewery?null:'non trouvée'],
+      ['abv','Alcool',r.abv!=null?fmtNum(r.abv)+' %':null,r.abvNA?'ABV « N/A » : non complété':'non trouvé'],['ibu','Amertume',r.ibu!=null?fmtNum(r.ibu,0)+' IBU':null,r.ibuNA?'IBU « N/A » : non complétée':'non trouvée']];
+    const norm1=v=>String(v??'').trim();
+    const same=(k,v)=>{const c=norm1(cur[k]?.value);if(!c)return false;if(k==='abv'||k==='ibu')return toNum(c)===(k==='abv'?r.abv:r.ibu);return norm(c)===norm(v)};
+    const sim=simil(dupTok(name).join(' '),dupTok(r.name).join(' '));const warn=sim<.5&&!subTok(dupTok(name),dupTok(r.name));
+    const body=rows.map(([k,l,val,why])=>{
+      if(!cur[k])return `<tr><td>${l}</td><td class="skip">champ masqué dans les réglages</td></tr>`;
+      if(val==null)return `<tr><td>${l}</td><td class="skip">${why}</td></tr>`;
+      const cv=norm1(cur[k].value);if(same(k,val))return `<tr><td>${l}</td><td class="skip">déjà identique (${esc(val)})</td></tr>`;
+      return `<tr><td>${l}</td><td><label class="ck"><input type="checkbox" data-k="${k}" ${cv?'':'checked'}><span>${cv?`<span class="old">Actuel : ${esc(cv)}</span>`:`<span class="old">(vide)</span>`}<span class="nw">${esc(val)}</span></span></label></td></tr>`}).join('');
+    d.innerHTML=`<div class="dlg-box utt" role="dialog" aria-modal="true"><h3>Est-ce la bonne bière ?</h3>
+      <div class="pick"><b>${esc(r.name)}</b><span class="muted">${esc([r.brewery,r.style].filter(Boolean).join(' · '))}</span></div>
+      ${warn?`<p class="warn">Ce nom ne ressemble pas à « ${esc(name)} ». Vérifie que c'est bien la bonne bière.</p>`:''}
+      <table>${body}</table><p class="hint" style="margin:0">Les champs déjà remplis sont décochés : coche-les pour les remplacer.</p>
+      <div class="dlg-actions"><button class="btn ghost" id="uttBack">Ce n'est pas la bonne</button><button class="btn primary" id="uttApply">Compléter</button></div></div>`;
+    $('#uttBack').onclick=()=>step1();
+    $('#uttApply').onclick=()=>{let n=0;d.querySelectorAll('input[data-k]:checked').forEach(c=>{const k=c.dataset.k,el=cur[k];if(!el)return;
+        el.value=k==='style'?r.style:k==='brewery'?r.brewery:k==='abv'?String(r.abv).replace('.',','):String(r.ibu);el.dispatchEvent(new Event('input',{bubbles:true}));n++});
+      close();toast(n?`${n} champ${n>1?'s':''} complété${n>1?'s':''} depuis Untappd`:'Aucun champ modifié')}};
+  step1()}
+document.addEventListener('click',e=>{if(e.target.closest('#uttBtn'))openUntappd()});
+
 /* ---------- global click delegation ---------- */
 document.addEventListener('click',async e=>{
   const o=e.target.closest('[data-open]');if(o){openDetail(o.dataset.open);return}
@@ -712,7 +770,7 @@ function openEditor(b,newPhotos=[]){
   <form class="wrap sheet-body" id="edForm" novalidate>
     <div><div class="eyebrow" style="margin-bottom:8px">Photos · 4 maximum</div><div class="photos" id="edPhotos"></div></div>
     <div class="form">
-      <div class="f wide"><label for="e_name">Nom de la bière</label><input id="e_name" name="name" value="${esc(v.name)}" autocomplete="off" required placeholder="Ex. Saison Dupont"><span class="err" id="nameErr" hidden>Donne un nom à cette bière pour l'enregistrer.</span></div>
+      <div class="f wide"><label for="e_name">Nom de la bière</label><div class="geo"><input id="e_name" name="name" value="${esc(v.name)}" autocomplete="off" required placeholder="Ex. Saison Dupont"><button type="button" class="btn" id="uttBtn">${ic('star')} Compléter</button></div><span class="err" id="nameErr" hidden>Donne un nom à cette bière pour l'enregistrer.</span></div>
       <div class="f wide dupbox" id="dupBox" hidden></div>
       ${show('rating')?`<div class="f wide"><label for="e_rating">Note</label><div class="ratein"><span class="ratebox"><span class="stars" id="rateStars" style="--r:${(v.rating??0)/5*100}%"></span><input type="range" id="e_rating" min="0" max="5" step="0.5" value="${v.rating??0}" aria-label="Note sur 5"></span><span class="rateval" id="rateVal">${v.rating==null?'Non notée':fmtNum(v.rating)+' / 5'}</span><button type="button" class="btn ghost" data-e="unrate">Effacer la note</button></div></div>`:''}
       ${show('style')?`<div class="f"><label for="e_style">Style</label><input id="e_style" name="style" list="dlStyle" value="${esc(v.style)}" autocomplete="off" placeholder="IPA, Stout, Triple…"></div>`:''}
